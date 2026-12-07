@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -56,22 +57,26 @@
     </div>
 
     <!-- Navigation Tabs -->
-    <nav class="max-w-3xl mx-auto px-4 pb-3">
-      <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
-        <button id="tab-despensa" type="button" class="tab-btn tab-active flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition">
+    <nav class="max-w-3xl mx-auto px-3 sm:px-4 pb-2.5">
+      <div class="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl">
+        <button id="tab-despensa" type="button" class="tab-btn tab-active flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-1 rounded-lg text-[10px] sm:text-xs font-semibold transition">
           <i data-lucide="package" class="w-3.5 h-3.5 shrink-0"></i>
           <span class="truncate">Despensa</span>
         </button>
-        <button id="tab-adicionar" type="button" class="tab-btn text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition">
-          <i data-lucide="plus-circle" class="w-3.5 h-3.5 shrink-0"></i>
-          <span class="truncate">Adicionar</span>
+        <button id="tab-adicionar" type="button" class="tab-btn text-slate-600 hover:text-slate-900 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-1 rounded-lg text-[10px] sm:text-xs font-semibold transition">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Nota / +</span>
         </button>
-        <button id="tab-lista" type="button" class="tab-btn text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition">
+        <button id="tab-lista" type="button" class="tab-btn text-slate-600 hover:text-slate-900 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-1 rounded-lg text-[10px] sm:text-xs font-semibold transition relative">
           <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0"></i>
           <span class="truncate">Compras</span>
-          <span id="badge-lista-count" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white shrink-0">0</span>
+          <span id="badge-lista-count" class="sm:ml-0.5 px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold rounded-full bg-amber-500 text-white shrink-0">0</span>
         </button>
-        <button id="tab-familia" type="button" class="tab-btn text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition">
+        <button id="tab-historico" type="button" class="tab-btn text-slate-600 hover:text-slate-900 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-1 rounded-lg text-[10px] sm:text-xs font-semibold transition">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Gastos</span>
+        </button>
+        <button id="tab-familia" type="button" class="tab-btn text-slate-600 hover:text-slate-900 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-1 rounded-lg text-[10px] sm:text-xs font-semibold transition">
           <i data-lucide="users" class="w-3.5 h-3.5 shrink-0"></i>
           <span class="truncate">Família</span>
         </button>
@@ -118,12 +123,71 @@
       <div id="pantry-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- TELA 2: ADICIONAR ITEM -->
-    <section id="view-adicionar" class="hidden fade-in">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs max-w-xl mx-auto">
+    <!-- TELA 2: NOTA FISCAL (QR CODE) & ADICIONAR ITEM -->
+    <section id="view-adicionar" class="hidden fade-in space-y-4">
+      <!-- Bloco QR Code NFC-e -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="qr-code" class="w-4 h-4 text-teal-700"></i>
+              <span>Ler Nota Fiscal (QR Code / Cupom)</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Escaneie o QR Code da NFC-e com a câmera do celular ou cole os itens do cupom para dar entrada de uma vez.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-start-qr" type="button" class="flex-1 min-w-[170px] py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>Abrir Câmera (QR Code)</span>
+          </button>
+          <button id="btn-stop-qr" type="button" class="hidden py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-1.5">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>Fechar Câmera</span>
+          </button>
+          <button id="btn-demo-nota" type="button" class="py-2.5 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+            <span>Testar Cupom Exemplo</span>
+          </button>
+        </div>
+
+        <!-- Leitor de Câmera -->
+        <div id="qr-reader-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-950 p-2">
+          <div id="qr-reader" class="w-full"></div>
+          <p class="text-[11px] text-slate-300 text-center mt-2">Aponte a câmera para o QR Code impresso no final da nota fiscal.</p>
+        </div>
+
+        <!-- Resultado / Link da Nota -->
+        <div id="qr-result-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2">
+          <p class="text-xs font-bold text-amber-900">QR Code lido!</p>
+          <p id="qr-result-text" class="text-[11px] text-amber-800 break-all"></p>
+          <p class="text-[11px] text-amber-900 leading-relaxed">
+            <strong>Aviso técnico:</strong> O portal da SEFAZ bloqueia leitura automática direta pelo navegador. Você pode abrir o link abaixo, copiar a lista de itens da nota e colar na caixa de importação rápida (ou conectar o Supabase depois para puxar automático).
+          </p>
+          <a id="qr-open-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:underline">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Abrir nota no portal da SEFAZ</span>
+          </a>
+        </div>
+
+        <!-- Importação rápida por texto do cupom -->
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <label for="input-cupom-texto" class="block text-xs font-semibold text-slate-700">Importar itens colados (1 por linha: Produto ; Qtd ; Preço)</label>
+          <textarea id="input-cupom-texto" rows="3" placeholder="Ex:&#10;Arroz Tipo 1 (5kg) ; 2 ; 27.90&#10;Leite Integral (1L) ; 6 ; 5.49" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+          <button id="btn-importar-texto" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
+            Importar Itens na Despensa e Registrar Gasto
+          </button>
+        </div>
+      </div>
+
+      <!-- Cadastro Manual -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
         <div class="mb-4">
-          <h2 class="text-base font-bold text-slate-900">Cadastrar Novo Produto</h2>
-          <p class="text-xs text-slate-500 mt-0.5">O estoque ideal inicial já considera o tamanho da sua família, mas você pode ajustar.</p>
+          <h2 class="text-base font-bold text-slate-900">Ou Cadastrar 1 Produto Manualmente</h2>
+          <p class="text-xs text-slate-500 mt-0.5">O estoque ideal inicial já considera o tamanho da sua família.</p>
         </div>
 
         <form id="add-item-form" class="space-y-4">
@@ -132,13 +196,19 @@
             <input id="input-nome" type="text" required placeholder="Ex: Café em Pó 500g, Arroz 5kg, Fralda..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
           </div>
 
-          <div>
-            <label for="input-ambiente" class="block text-xs font-semibold text-slate-700 mb-1.5">Ambiente da Casa</label>
-            <select id="input-ambiente" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
-              <option value="Cozinha">Cozinha</option>
-              <option value="Banheiro">Banheiro</option>
-              <option value="Limpeza">Limpeza</option>
-            </select>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="input-ambiente" class="block text-xs font-semibold text-slate-700 mb-1.5">Ambiente da Casa</label>
+              <select id="input-ambiente" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+                <option value="Cozinha">Cozinha</option>
+                <option value="Banheiro">Banheiro</option>
+                <option value="Limpeza">Limpeza</option>
+              </select>
+            </div>
+            <div>
+              <label for="input-preco" class="block text-xs font-semibold text-slate-700 mb-1.5">Preço Unitário (R$)</label>
+              <input id="input-preco" type="number" step="0.01" min="0" value="0.00" placeholder="Ex: 12.50" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
@@ -172,7 +242,7 @@
           <div>
             <h2 class="text-sm font-bold text-teal-950">Aprendizado Contínuo da Rotina</h2>
             <p class="text-xs text-teal-800 mt-0.5 leading-relaxed">
-              O app combina o <strong>perfil da família</strong> com a <strong>média real de consumo</strong> dos meses anteriores (atualizada toda vez que você clica em <em>Virar Mês</em>), descontando o que ainda sobrou em casa.
+              Combina o <strong>perfil da família</strong> com a <strong>média real de consumo</strong> dos meses anteriores (salva ao clicar em <em>Virar Mês</em>), descontando o que sobrou em casa.
             </p>
           </div>
         </div>
@@ -196,7 +266,7 @@
           </button>
           <button id="btn-finalizar-compra" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white shadow-xs transition flex items-center gap-1.5">
             <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
-            <span>Repor Marcados</span>
+            <span>Repor e Registrar Gasto</span>
           </button>
         </div>
       </div>
@@ -205,18 +275,47 @@
       <div id="shopping-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- TELA 4: PERFIL DA FAMÍLIA -->
+    <!-- TELA 4: HISTÓRICO DE CONSUMO E GASTOS -->
+    <section id="view-historico" class="hidden fade-in space-y-4">
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
+          <p class="text-[11px] font-medium text-slate-500">Gasto no Mês</p>
+          <p id="gasto-mes" class="text-base sm:text-xl font-bold text-teal-700 mt-0.5">R$ 0,00</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
+          <p class="text-[11px] font-medium text-slate-500">Total Registrado</p>
+          <p id="gasto-total" class="text-base sm:text-xl font-bold text-slate-900 mt-0.5">R$ 0,00</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
+          <p class="text-[11px] font-medium text-slate-500">Compras Feitas</p>
+          <p id="gasto-compras-qtd" class="text-base sm:text-xl font-bold text-slate-900 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Divisão por Ambiente -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">Gastos por Ambiente</h2>
+        <div id="gastos-por-ambiente" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Histórico de Compras -->
+      <div class="space-y-2.5">
+        <h2 class="text-sm font-bold text-slate-900">Histórico de Compras e Notas</h2>
+        <div id="historico-lista" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TELA 5: PERFIL DA FAMÍLIA -->
     <section id="view-familia" class="hidden fade-in space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-5">
         <div>
           <h2 class="text-base font-bold text-slate-900">Perfil da Família</h2>
           <p class="text-xs text-slate-500 mt-0.5">
-            Informe quem mora na casa para o aplicativo ajustar o ponto de partida do estoque ideal antes mesmo de aprender sua rotina.
+            Informe quem mora na casa para ajustar o ponto de partida do estoque ideal antes mesmo de aprender sua rotina.
           </p>
         </div>
 
         <div class="space-y-3" id="family-counters">
-          <!-- Adultos -->
           <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div>
               <p class="text-sm font-bold text-slate-900">Adultos</p>
@@ -229,7 +328,6 @@
             </div>
           </div>
 
-          <!-- Bebês 0-2 -->
           <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div>
               <p class="text-sm font-bold text-slate-900">Bebês (0 a 2 anos)</p>
@@ -242,7 +340,6 @@
             </div>
           </div>
 
-          <!-- Crianças 3-10 -->
           <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div>
               <p class="text-sm font-bold text-slate-900">Crianças (3 a 10 anos)</p>
@@ -255,7 +352,6 @@
             </div>
           </div>
 
-          <!-- Adolescentes 11-17 -->
           <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div>
               <p class="text-sm font-bold text-slate-900">Adolescentes (11 a 17 anos)</p>
@@ -269,11 +365,10 @@
           </div>
         </div>
 
-        <!-- Fator calculado + botão de recalcular -->
         <div class="bg-teal-50 border border-teal-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-bold text-teal-950">Fator de Consumo da Casa: <span id="fam-fator-label">1.0x</span></p>
-            <p class="text-[11px] text-teal-800 mt-0.5">Baseado em uma casa padrão de 2 adultos (1,0x).</p>
+            <p class="text-xs font-bold text-teal-950">Fator de Consumo da Casa: <span id="fam-fator-label">1.00x</span></p>
+            <p class="text-[11px] text-teal-800 mt-0.5">Baseado em uma casa padrão de 2 adultos (1,00x).</p>
           </div>
           <button id="btn-aplicar-perfil" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white shadow-xs transition shrink-0">
             Ajustar Estoque Ideal
@@ -291,7 +386,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'casa_compras_v2';
+    const STORAGE_KEY = 'casa_compras_v3';
 
     const DEFAULT_FAMILY = {
       adultos: 2,
@@ -301,19 +396,36 @@
     };
 
     const DEFAULT_ITEMS = [
-      { id: '1', nome: 'Arroz Tipo 1 (5kg)', ambiente: 'Cozinha', quantidade_atual: 1, consumido_no_mes: 2, estoque_ideal: 2, base_2_adultos: 2, historico_consumo: [2, 2] },
-      { id: '2', nome: 'Leite Integral (1L)', ambiente: 'Cozinha', quantidade_atual: 2, consumido_no_mes: 6, estoque_ideal: 6, base_2_adultos: 6, historico_consumo: [5, 6] },
-      { id: '3', nome: 'Café em Pó (500g)', ambiente: 'Cozinha', quantidade_atual: 1, consumido_no_mes: 3, estoque_ideal: 3, base_2_adultos: 3, historico_consumo: [3] },
-      { id: '4', nome: 'Feijão Carioca (1kg)', ambiente: 'Cozinha', quantidade_atual: 3, consumido_no_mes: 2, estoque_ideal: 3, base_2_adultos: 3, historico_consumo: [2, 3] },
-      { id: '5', nome: 'Papel Higiênico (12 un.)', ambiente: 'Banheiro', quantidade_atual: 1, consumido_no_mes: 2, estoque_ideal: 2, base_2_adultos: 2, historico_consumo: [2] },
-      { id: '6', nome: 'Pasta de Dente', ambiente: 'Banheiro', quantidade_atual: 2, consumido_no_mes: 1, estoque_ideal: 2, base_2_adultos: 2, historico_consumo: [1, 2] },
-      { id: '7', nome: 'Detergente Líquido', ambiente: 'Limpeza', quantidade_atual: 0, consumido_no_mes: 3, estoque_ideal: 3, base_2_adultos: 3, historico_consumo: [3] },
-      { id: '8', nome: 'Sabão em Pó (1,6kg)', ambiente: 'Limpeza', quantidade_atual: 1, consumido_no_mes: 1, estoque_ideal: 2, base_2_adultos: 2, historico_consumo: [1, 2] }
+      { id: '1', nome: 'Arroz Tipo 1 (5kg)', ambiente: 'Cozinha', quantidade_atual: 1, consumido_no_mes: 2, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 27.90, historico_consumo: [2, 2] },
+      { id: '2', nome: 'Leite Integral (1L)', ambiente: 'Cozinha', quantidade_atual: 2, consumido_no_mes: 6, estoque_ideal: 6, base_2_adultos: 6, preco_unitario: 5.49, historico_consumo: [5, 6] },
+      { id: '3', nome: 'Café em Pó (500g)', ambiente: 'Cozinha', quantidade_atual: 1, consumido_no_mes: 3, estoque_ideal: 3, base_2_adultos: 3, preco_unitario: 19.90, historico_consumo: [3] },
+      { id: '4', nome: 'Feijão Carioca (1kg)', ambiente: 'Cozinha', quantidade_atual: 3, consumido_no_mes: 2, estoque_ideal: 3, base_2_adultos: 3, preco_unitario: 7.80, historico_consumo: [2, 3] },
+      { id: '5', nome: 'Papel Higiênico (12 un.)', ambiente: 'Banheiro', quantidade_atual: 1, consumido_no_mes: 2, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 22.50, historico_consumo: [2] },
+      { id: '6', nome: 'Pasta de Dente', ambiente: 'Banheiro', quantidade_atual: 2, consumido_no_mes: 1, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 6.90, historico_consumo: [1, 2] },
+      { id: '7', nome: 'Detergente Líquido', ambiente: 'Limpeza', quantidade_atual: 0, consumido_no_mes: 3, estoque_ideal: 3, base_2_adultos: 3, preco_unitario: 2.99, historico_consumo: [3] },
+      { id: '8', nome: 'Sabão em Pó (1,6kg)', ambiente: 'Limpeza', quantidade_atual: 1, consumido_no_mes: 1, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 24.90, historico_consumo: [1, 2] }
+    ];
+
+    const DEFAULT_HISTORY = [
+      {
+        id: 'h1',
+        data: '2026-11-05',
+        origem: 'Compra do Mês',
+        total: 184.50,
+        itens: [
+          { nome: 'Arroz Tipo 1 (5kg)', ambiente: 'Cozinha', qtd: 2, subtotal: 55.80 },
+          { nome: 'Leite Integral (1L)', ambiente: 'Cozinha', qtd: 6, subtotal: 32.94 },
+          { nome: 'Café em Pó (500g)', ambiente: 'Cozinha', qtd: 3, subtotal: 59.70 },
+          { nome: 'Papel Higiênico (12 un.)', ambiente: 'Banheiro', qtd: 1, subtotal: 22.50 },
+          { nome: 'Detergente Líquido', ambiente: 'Limpeza', qtd: 4, subtotal: 13.56 }
+        ]
+      }
     ];
 
     let state = {
       items: [],
       family: { ...DEFAULT_FAMILY },
+      history: [],
       activeTab: 'despensa',
       roomFilter: 'Todos',
       search: '',
@@ -321,26 +433,29 @@
       checkedIds: {}
     };
 
+    let qrScanner = null;
+
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('casa_compras_v1');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('casa_compras_v2') || localStorage.getItem('casa_compras_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.items) && parsed.items.length > 0) {
             state.items = parsed.items.map(i => ({
               ...i,
               base_2_adultos: i.base_2_adultos || i.estoque_ideal || 2,
+              preco_unitario: typeof i.preco_unitario === 'number' ? i.preco_unitario : 0,
               historico_consumo: Array.isArray(i.historico_consumo) ? i.historico_consumo : []
             }));
             state.modoExcecao = Boolean(parsed.modoExcecao);
-            if (parsed.family) {
-              state.family = { ...DEFAULT_FAMILY, ...parsed.family };
-            }
+            if (parsed.family) state.family = { ...DEFAULT_FAMILY, ...parsed.family };
+            state.history = Array.isArray(parsed.history) ? parsed.history : [...DEFAULT_HISTORY];
             return;
           }
         }
       } catch (e) {}
       state.items = DEFAULT_ITEMS.map(item => ({ ...item, historico_consumo: [...item.historico_consumo] }));
+      state.history = DEFAULT_HISTORY.map(h => ({ ...h, itens: [...h.itens] }));
     }
 
     function saveState() {
@@ -348,15 +463,20 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           items: state.items,
           family: state.family,
+          history: state.history,
           modoExcecao: state.modoExcecao
         }));
       } catch (e) {}
     }
 
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
     function getFamilyWeight() {
       const f = state.family;
       const totalEquivalent = (f.adultos * 1.0) + (f.adolescentes * 0.9) + (f.criancas * 0.6) + (f.bebes * 0.35);
-      return Math.max(0.5, totalEquivalent / 2.0); // 1.0x = 2 adultos
+      return Math.max(0.5, totalEquivalent / 2.0);
     }
 
     function getFamilySummaryText() {
@@ -414,17 +534,39 @@
       return Math.max(0, base - item.quantidade_atual);
     }
 
+    function stopQrScanner() {
+      const wrap = document.getElementById('qr-reader-wrap');
+      const btnStart = document.getElementById('btn-start-qr');
+      const btnStop = document.getElementById('btn-stop-qr');
+      if (qrScanner) {
+        qrScanner.stop().then(() => {
+          qrScanner.clear();
+          qrScanner = null;
+        }).catch(() => {
+          qrScanner = null;
+        });
+      }
+      wrap.classList.add('hidden');
+      btnStart.classList.remove('hidden');
+      btnStop.classList.add('hidden');
+    }
+
     function switchTab(tabName) {
+      if (state.activeTab === 'adicionar' && tabName !== 'adicionar') {
+        stopQrScanner();
+      }
       state.activeTab = tabName;
       document.getElementById('view-despensa').classList.toggle('hidden', tabName !== 'despensa');
       document.getElementById('view-adicionar').classList.toggle('hidden', tabName !== 'adicionar');
       document.getElementById('view-lista').classList.toggle('hidden', tabName !== 'lista');
+      document.getElementById('view-historico').classList.toggle('hidden', tabName !== 'historico');
       document.getElementById('view-familia').classList.toggle('hidden', tabName !== 'familia');
 
       const tabMap = {
         despensa: document.getElementById('tab-despensa'),
         adicionar: document.getElementById('tab-adicionar'),
         lista: document.getElementById('tab-lista'),
+        historico: document.getElementById('tab-historico'),
         familia: document.getElementById('tab-familia')
       };
       Object.entries(tabMap).forEach(([key, el]) => {
@@ -439,6 +581,7 @@
 
       if (tabName === 'lista') renderShoppingList();
       if (tabName === 'despensa') renderPantry();
+      if (tabName === 'historico') renderHistory();
       if (tabName === 'familia') renderFamily();
       if (tabName === 'adicionar') {
         const suggested = Math.max(1, Math.round(2 * getFamilyWeight()));
@@ -470,7 +613,7 @@
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
             <p class="text-sm font-semibold text-slate-700">Nenhum item encontrado</p>
-            <p class="text-xs text-slate-500 mt-1">Tente outro filtro ou adicione um novo produto na aba "Adicionar".</p>
+            <p class="text-xs text-slate-500 mt-1">Tente outro filtro ou adicione um novo produto na aba "Nota / +".</p>
           </div>
         `;
         updateHeaderAndBadge();
@@ -482,6 +625,9 @@
         const learned = getLearnedAverage(item);
         const learnedBadge = learned !== null
           ? `<span class="text-teal-700 font-medium">• Média: ~${learned}/mês</span>`
+          : '';
+        const precoBadge = item.preco_unitario > 0
+          ? `<span>• ${formatBRL(item.preco_unitario)}</span>`
           : '';
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-3">
@@ -495,6 +641,7 @@
                 <span>• Ideal: <strong class="text-slate-700">${item.estoque_ideal}</strong></span>
                 <span>• Mês: <strong class="text-teal-700">${item.consumido_no_mes}</strong></span>
                 ${learnedBadge}
+                ${precoBadge}
               </div>
             </div>
 
@@ -530,7 +677,8 @@
         .filter(item => item.comprar > 0);
 
       const totalUnits = listItems.reduce((acc, i) => acc + i.comprar, 0);
-      resumoEl.textContent = `${listItems.length} produto(s) para comprar (${totalUnits} un. no total)`;
+      const totalEstimated = listItems.reduce((acc, i) => acc + (i.comprar * (i.preco_unitario || 0)), 0);
+      resumoEl.textContent = `${listItems.length} produto(s) (${totalUnits} un.) • Estimado: ${formatBRL(totalEstimated)}`;
 
       if (listItems.length === 0) {
         container.innerHTML = `
@@ -546,6 +694,7 @@
       container.innerHTML = listItems.map(item => {
         const checked = Boolean(state.checkedIds[item.id]);
         const mediaText = item.learned !== null ? ` • Média: <strong>${item.learned}</strong>` : '';
+        const estItem = item.preco_unitario > 0 ? ` • ${formatBRL(item.comprar * item.preco_unitario)}` : '';
         return `
           <label class="bg-white rounded-2xl border ${checked ? 'border-teal-400 bg-teal-50/40' : 'border-slate-200'} p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-3 cursor-pointer transition">
             <div class="flex items-center gap-3 min-w-0">
@@ -553,7 +702,7 @@
               <div class="min-w-0">
                 <p class="text-sm font-bold ${checked ? 'line-through text-slate-400' : 'text-slate-900'} truncate">${escapeHtml(item.nome)}</p>
                 <p class="text-[11px] text-slate-500 mt-0.5">
-                  ${escapeHtml(item.ambiente)} • Em casa: <strong>${item.quantidade_atual}</strong> • Mês: <strong>${item.consumido_no_mes}</strong>${mediaText}
+                  ${escapeHtml(item.ambiente)} • Em casa: <strong>${item.quantidade_atual}</strong> • Mês: <strong>${item.consumido_no_mes}</strong>${mediaText}${estItem}
                 </p>
               </div>
             </div>
@@ -567,6 +716,69 @@
       }).join('');
 
       updateHeaderAndBadge();
+    }
+
+    function renderHistory() {
+      const now = new Date();
+      const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      const gastoMes = state.history
+        .filter(h => (h.data || '').startsWith(currentMonthPrefix))
+        .reduce((acc, h) => acc + (h.total || 0), 0);
+      const gastoTotal = state.history.reduce((acc, h) => acc + (h.total || 0), 0);
+
+      document.getElementById('gasto-mes').textContent = formatBRL(gastoMes);
+      document.getElementById('gasto-total').textContent = formatBRL(gastoTotal);
+      document.getElementById('gasto-compras-qtd').textContent = state.history.length;
+
+      // Por ambiente
+      const byRoom = { Cozinha: 0, Banheiro: 0, Limpeza: 0 };
+      state.history.forEach(h => {
+        (h.itens || []).forEach(it => {
+          const r = byRoom[it.ambiente] !== undefined ? it.ambiente : 'Cozinha';
+          byRoom[r] += (it.subtotal || 0);
+        });
+      });
+      const maxRoom = Math.max(1, ...Object.values(byRoom));
+
+      document.getElementById('gastos-por-ambiente').innerHTML = Object.entries(byRoom).map(([room, val]) => {
+        const pct = Math.round((val / maxRoom) * 100);
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-semibold">
+              <span class="text-slate-700">${room}</span>
+              <span class="text-slate-900">${formatBRL(val)}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-teal-700 rounded-full transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const listEl = document.getElementById('historico-lista');
+      if (state.history.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
+            Nenhuma compra registrada ainda. Use "Repor e Registrar Gasto" na aba Compras ou importe um cupom na aba "Nota / +".
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = state.history.map(h => {
+        const resumoItens = (h.itens || []).map(i => `${i.qtd}x ${escapeHtml(i.nome)}`).join(', ');
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(h.origem || 'Compra')}</span>
+              <span class="text-sm font-bold text-teal-700">${formatBRL(h.total)}</span>
+            </div>
+            <p class="text-[11px] text-slate-400">${escapeHtml(h.data)}</p>
+            <p class="text-xs text-slate-600 leading-relaxed">${resumoItens}</p>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderFamily() {
@@ -590,6 +802,7 @@
     document.getElementById('tab-despensa').addEventListener('click', () => switchTab('despensa'));
     document.getElementById('tab-adicionar').addEventListener('click', () => switchTab('adicionar'));
     document.getElementById('tab-lista').addEventListener('click', () => switchTab('lista'));
+    document.getElementById('tab-historico').addEventListener('click', () => switchTab('historico'));
     document.getElementById('tab-familia').addEventListener('click', () => switchTab('familia'));
 
     document.getElementById('search-input').addEventListener('input', (e) => {
@@ -642,10 +855,115 @@
       }
     });
 
+    // QR Code Camera
+    document.getElementById('btn-start-qr').addEventListener('click', () => {
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Biblioteca de câmera ainda carregando. Tente em instantes.');
+        return;
+      }
+      const wrap = document.getElementById('qr-reader-wrap');
+      const btnStart = document.getElementById('btn-start-qr');
+      const btnStop = document.getElementById('btn-stop-qr');
+
+      wrap.classList.remove('hidden');
+      btnStart.classList.add('hidden');
+      btnStop.classList.remove('hidden');
+
+      qrScanner = new Html5Qrcode('qr-reader');
+      qrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 230, height: 230 } },
+        (decodedText) => {
+          stopQrScanner();
+          const box = document.getElementById('qr-result-box');
+          const txtEl = document.getElementById('qr-result-text');
+          const linkEl = document.getElementById('qr-open-link');
+          txtEl.textContent = decodedText;
+          if (/^https?:\/\//i.test(decodedText)) {
+            linkEl.href = decodedText;
+            linkEl.classList.remove('hidden');
+          } else {
+            linkEl.classList.add('hidden');
+          }
+          box.classList.remove('hidden');
+          showToast('QR Code da nota lido com sucesso!');
+        },
+        () => {}
+      ).catch(() => {
+        stopQrScanner();
+        showToast('Permita o acesso à câmera nas configurações do navegador.');
+      });
+    });
+
+    document.getElementById('btn-stop-qr').addEventListener('click', stopQrScanner);
+
+    document.getElementById('btn-demo-nota').addEventListener('click', () => {
+      document.getElementById('input-cupom-texto').value =
+        'Arroz Tipo 1 (5kg) ; 2 ; 27.90\nLeite Integral (1L) ; 4 ; 5.49\nDetergente Líquido ; 3 ; 2.99';
+      showToast('Cupom de exemplo preenchido! Clique em Importar.');
+    });
+
+    document.getElementById('btn-importar-texto').addEventListener('click', () => {
+      const raw = document.getElementById('input-cupom-texto').value.trim();
+      if (!raw) {
+        showToast('Cole os itens do cupom antes de importar');
+        return;
+      }
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      const boughtItems = [];
+      let totalCompra = 0;
+
+      lines.forEach(line => {
+        const parts = line.split(';').map(p => p.trim());
+        const nome = parts[0];
+        if (!nome) return;
+        const qtd = Math.max(1, parseInt(parts[1] || '1', 10) || 1);
+        const preco = Math.max(0, parseFloat((parts[2] || '0').replace(',', '.')) || 0);
+
+        let existing = state.items.find(i => i.nome.toLowerCase() === nome.toLowerCase());
+        if (existing) {
+          existing.quantidade_atual += qtd;
+          if (preco > 0) existing.preco_unitario = preco;
+        } else {
+          existing = {
+            id: String(Date.now() + Math.random()),
+            nome,
+            ambiente: 'Cozinha',
+            quantidade_atual: qtd,
+            consumido_no_mes: 0,
+            estoque_ideal: Math.max(1, qtd),
+            base_2_adultos: Math.max(1, Math.round(qtd / getFamilyWeight())),
+            preco_unitario: preco,
+            historico_consumo: []
+          };
+          state.items.unshift(existing);
+        }
+        const subtotal = qtd * preco;
+        totalCompra += subtotal;
+        boughtItems.push({ nome: existing.nome, ambiente: existing.ambiente, qtd, subtotal });
+      });
+
+      if (boughtItems.length > 0) {
+        const today = new Date().toISOString().slice(0, 10);
+        state.history.unshift({
+          id: String(Date.now()),
+          data: today,
+          origem: 'Importação de Nota/Cupom',
+          total: totalCompra,
+          itens: boughtItems
+        });
+        saveState();
+        document.getElementById('input-cupom-texto').value = '';
+        showToast(`${boughtItems.length} item(ns) importados! Total: ${formatBRL(totalCompra)}`);
+        switchTab('despensa');
+      }
+    });
+
     document.getElementById('add-item-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const nome = document.getElementById('input-nome').value.trim();
       const ambiente = document.getElementById('input-ambiente').value;
+      const preco = Math.max(0, parseFloat(document.getElementById('input-preco').value) || 0);
       const qtd = Math.max(0, parseInt(document.getElementById('input-qtd').value, 10) || 0);
       const ideal = Math.max(1, parseInt(document.getElementById('input-ideal').value, 10) || 1);
 
@@ -660,12 +978,14 @@
         consumido_no_mes: 0,
         estoque_ideal: ideal,
         base_2_adultos: Math.max(1, Math.round(ideal / weight)),
+        preco_unitario: preco,
         historico_consumo: []
       });
 
       saveState();
       document.getElementById('add-item-form').reset();
       document.getElementById('input-qtd').value = 2;
+      document.getElementById('input-preco').value = '0.00';
       showToast(`${nome} adicionado à despensa!`);
       switchTab('despensa');
     });
@@ -689,20 +1009,36 @@
         showToast('Marque os itens comprados primeiro');
         return;
       }
-      let reposto = 0;
+      const boughtItems = [];
+      let totalCompra = 0;
+
       state.items.forEach(item => {
         if (state.checkedIds[item.id]) {
           const comprar = getComprarProximoMes(item);
           if (comprar > 0) {
             item.quantidade_atual += comprar;
-            reposto += 1;
+            const subtotal = comprar * (item.preco_unitario || 0);
+            totalCompra += subtotal;
+            boughtItems.push({ nome: item.nome, ambiente: item.ambiente, qtd: comprar, subtotal });
           }
           delete state.checkedIds[item.id];
         }
       });
+
+      if (boughtItems.length > 0) {
+        const today = new Date().toISOString().slice(0, 10);
+        state.history.unshift({
+          id: String(Date.now()),
+          data: today,
+          origem: 'Reposição da Lista',
+          total: totalCompra,
+          itens: boughtItems
+        });
+      }
+
       saveState();
       renderShoppingList();
-      showToast(`${reposto} produto(s) repostos na despensa!`);
+      showToast(`${boughtItems.length} item(ns) repostos! Gasto: ${formatBRL(totalCompra)}`);
     });
 
     document.getElementById('btn-fechar-mes').addEventListener('click', () => {
@@ -754,11 +1090,13 @@
     document.getElementById('btn-reset-demo').addEventListener('click', () => {
       state.items = DEFAULT_ITEMS.map(item => ({ ...item, historico_consumo: [...item.historico_consumo] }));
       state.family = { ...DEFAULT_FAMILY };
+      state.history = DEFAULT_HISTORY.map(h => ({ ...h, itens: [...h.itens] }));
       state.checkedIds = {};
       state.modoExcecao = false;
       saveState();
       renderPantry();
       if (state.activeTab === 'lista') renderShoppingList();
+      if (state.activeTab === 'historico') renderHistory();
       if (state.activeTab === 'familia') renderFamily();
       showToast('Exemplo restaurado');
     });
