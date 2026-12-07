@@ -532,7 +532,8 @@
       user: null,
       casaId: null,
       codigoConvite: null,
-      houses: []
+      houses: [],
+      confirmDeleteId: null
     };
 
     let qrScanner = null;
@@ -703,14 +704,20 @@
         housesList.innerHTML = cloud.houses.map(h => {
           const isCurrent = h.id === cloud.casaId;
           const hName = (h.estado && h.estado.nomeCasa) || 'Minha Casa';
+          const isConfirming = cloud.confirmDeleteId === h.id;
           return `
-            <button type="button" data-select-house="${h.id}" class="w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition ${isCurrent ? 'bg-teal-50 border-teal-400 text-teal-950' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'}">
-              <div>
-                <p class="text-xs font-bold">${escapeHtml(hName)}</p>
-                <p class="text-[10px] text-slate-500">${escapeHtml(h.codigo_convite)}</p>
-              </div>
-              <span class="text-[10px] font-semibold ${isCurrent ? 'text-teal-700' : 'text-slate-400'}">${isCurrent ? 'Ativa' : 'Selecionar'}</span>
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-select-house="${h.id}" class="flex-1 min-w-0 flex items-center justify-between px-3 py-2 rounded-xl border text-left transition ${isCurrent ? 'bg-teal-50 border-teal-400 text-teal-950' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'}">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold truncate">${escapeHtml(hName)}</p>
+                  <p class="text-[10px] text-slate-500">${escapeHtml(h.codigo_convite)}</p>
+                </div>
+                <span class="text-[10px] font-semibold shrink-0 ml-2 ${isCurrent ? 'text-teal-700' : 'text-slate-400'}">${isCurrent ? 'Ativa' : 'Selecionar'}</span>
+              </button>
+              <button type="button" data-delete-house="${h.id}" class="px-2.5 py-2.5 rounded-xl border text-[11px] font-semibold shrink-0 transition ${isConfirming ? 'bg-red-600 border-red-600 text-white' : 'bg-white border-slate-200 text-red-600 hover:bg-red-50 hover:border-red-200'}" title="Excluir casa">
+                ${isConfirming ? 'Confirmar?' : 'Excluir'}
+              </button>
+            </div>
           `;
         }).join('');
       } else {
@@ -1508,9 +1515,35 @@
       showToast(`Conectado à casa ${code}!`);
     });
 
-    document.getElementById('houses-list').addEventListener('click', (e) => {
+    document.getElementById('houses-list').addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('button[data-delete-house]');
+      if (delBtn) {
+        const houseId = delBtn.dataset.deleteHouse;
+        if (cloud.confirmDeleteId !== houseId) {
+          cloud.confirmDeleteId = houseId;
+          updateCloudUI();
+          return;
+        }
+        cloud.confirmDeleteId = null;
+        showCloudError('');
+        const { error } = await sbClient.rpc('excluir_casa', { p_casa_id: houseId });
+        if (error) {
+          showCloudError('Erro ao excluir: ' + error.message);
+          updateCloudUI();
+          return;
+        }
+        if (cloud.casaId === houseId) {
+          cloud.casaId = null;
+          cloud.codigoConvite = null;
+        }
+        await loadCloudHouses(cloud.casaId);
+        showToast('Casa excluída!');
+        return;
+      }
+
       const btn = e.target.closest('button[data-select-house]');
       if (!btn) return;
+      cloud.confirmDeleteId = null;
       const target = cloud.houses.find(h => h.id === btn.dataset.selectHouse);
       if (target) {
         selectHouse(target);
