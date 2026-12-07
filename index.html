@@ -52,9 +52,9 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-open-cloud" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition flex items-center gap-1.5">
-          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
-          <span id="cloud-btn-label">Entrar / Sincronizar</span>
+        <button id="btn-open-cloud" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition flex items-center gap-1.5 max-w-[175px]">
+          <i data-lucide="home" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="cloud-btn-label" class="truncate">Entrar / Sincronizar</span>
         </button>
         <button id="btn-reset-demo" type="button" class="text-xs font-medium text-slate-500 hover:text-teal-700 p-2 rounded-lg hover:bg-slate-100 transition" title="Restaurar itens de exemplo">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -379,13 +379,13 @@
 
   </main>
 
-  <!-- Modal Conta da Família (Supabase) -->
+  <!-- Modal Conta e Múltiplas Casas (Supabase) -->
   <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl space-y-4 fade-in">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 shadow-xl space-y-4 fade-in">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="cloud" class="w-4 h-4 text-teal-700"></i>
-          <span>Sincronização da Família</span>
+          <i data-lucide="home" class="w-4 h-4 text-teal-700"></i>
+          <span>Minhas Casas &amp; Sincronização</span>
         </h2>
         <button id="btn-close-cloud" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -394,7 +394,7 @@
 
       <!-- Estado Desconectado -->
       <div id="cloud-logged-out" class="space-y-3">
-        <p class="text-xs text-slate-500">Entre ou crie sua conta para sincronizar a despensa e os gastos entre todos os celulares da casa.</p>
+        <p class="text-xs text-slate-500">Entre ou crie sua conta para sincronizar uma ou mais casas entre os celulares da família.</p>
         <div>
           <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
           <input id="auth-email" type="email" placeholder="seu@email.com" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
@@ -409,45 +409,56 @@
         </div>
       </div>
 
-      <!-- Estado Logado sem Casa vinculada -->
-      <div id="cloud-no-house" class="hidden space-y-4">
-        <p class="text-xs text-slate-600">Conta conectada (<strong id="user-email-no-house"></strong>). Agora crie uma nova casa ou entre em uma casa já existente:</p>
+      <!-- Estado Logado (Gerenciar / Alternar / Editar Casas) -->
+      <div id="cloud-logged-in" class="hidden space-y-4">
+        <div class="flex items-center justify-between text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+          <span>Conta: <strong id="user-email-label" class="text-slate-900"></strong></span>
+          <button id="btn-auth-logout" type="button" class="text-red-600 font-semibold hover:underline">Sair</button>
+        </div>
 
-        <button id="btn-create-house" type="button" class="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-xl transition">
-          Criar Minha Casa (Gerar Código de Convite)
-        </button>
+        <!-- Casa Ativa + Edição de Nome -->
+        <div id="active-house-card" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-emerald-800">Casa ativa agora</span>
+            <div class="flex items-center gap-1.5">
+              <span id="house-invite-code" class="text-[11px] font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-emerald-200">CASA-XXXX</span>
+              <button id="btn-copy-code" type="button" class="px-2 py-0.5 bg-teal-700 text-white text-[10px] font-semibold rounded hover:bg-teal-800 transition">Copiar</button>
+            </div>
+          </div>
 
+          <div class="flex gap-2">
+            <input id="input-edit-house-name" type="text" placeholder="Nome da casa (ex: Casa Principal)" class="flex-1 px-2.5 py-1.5 bg-white border border-emerald-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <button id="btn-save-house-name" type="button" class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-lg transition shrink-0">Salvar Nome</button>
+          </div>
+
+          <button id="btn-sync-now" type="button" class="w-full py-1.5 bg-white hover:bg-emerald-100/60 text-emerald-900 border border-emerald-200 text-[11px] font-semibold rounded-lg transition">
+            Atualizar dados da nuvem agora
+          </button>
+        </div>
+
+        <!-- Lista de Casas da Conta -->
+        <div id="houses-list-wrap" class="hidden space-y-2">
+          <p class="text-xs font-bold text-slate-800">Alternar entre suas casas:</p>
+          <div id="houses-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Criar Nova Casa -->
         <div class="border-t border-slate-100 pt-3 space-y-2">
-          <label for="input-join-code" class="block text-xs font-semibold text-slate-700">Ou entrar na casa de um familiar (Código):</label>
+          <label for="input-new-house-name" class="block text-xs font-semibold text-slate-700">Criar nova casa (ex: Casa da Praia, Sítio):</label>
+          <div class="flex gap-2">
+            <input id="input-new-house-name" type="text" placeholder="Nome da nova casa..." class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <button id="btn-create-house" type="button" class="px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-xl transition shrink-0">Criar</button>
+          </div>
+        </div>
+
+        <!-- Entrar por Código -->
+        <div class="border-t border-slate-100 pt-3 space-y-2">
+          <label for="input-join-code" class="block text-xs font-semibold text-slate-700">Entrar em casa de um familiar (Código):</label>
           <div class="flex gap-2">
             <input id="input-join-code" type="text" placeholder="Ex: CASA-4F2A" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
-            <button id="btn-join-house" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">Entrar</button>
+            <button id="btn-join-house" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition shrink-0">Entrar</button>
           </div>
         </div>
-
-        <button id="btn-auth-logout-1" type="button" class="w-full py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl transition">Sair da Conta</button>
-      </div>
-
-      <!-- Estado Sincronizado -->
-      <div id="cloud-connected" class="hidden space-y-3">
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
-          <p class="text-xs font-semibold text-emerald-900">Sincronização em tempo real ativa</p>
-          <p class="text-[11px] text-emerald-800">Conta: <strong id="user-email-connected"></strong></p>
-          <div class="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-lg px-3 py-2">
-            <div>
-              <span class="text-[10px] text-slate-500 block">Código de convite da sua casa:</span>
-              <strong id="house-invite-code" class="text-sm font-bold text-slate-900 tracking-wide">CASA-XXXX</strong>
-            </div>
-            <button id="btn-copy-code" type="button" class="px-2.5 py-1.5 bg-teal-700 text-white text-[11px] font-semibold rounded-lg hover:bg-teal-800 transition">
-              Copiar
-            </button>
-          </div>
-        </div>
-
-        <button id="btn-sync-now" type="button" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
-          Atualizar da Nuvem Agora
-        </button>
-        <button id="btn-auth-logout-2" type="button" class="w-full py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl transition">Sair da Conta</button>
       </div>
 
       <p id="cloud-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-2.5"></p>
@@ -467,7 +478,7 @@
       ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
 
-    const STORAGE_KEY = 'casa_compras_v4';
+    const STORAGE_KEY = 'casa_compras_v5';
 
     const DEFAULT_FAMILY = {
       adultos: 2,
@@ -505,6 +516,7 @@
     ];
 
     let state = {
+      nomeCasa: 'Minha Casa',
       items: [],
       family: { ...DEFAULT_FAMILY },
       history: [],
@@ -519,14 +531,16 @@
     let cloud = {
       user: null,
       casaId: null,
-      codigoConvite: null
+      codigoConvite: null,
+      houses: []
     };
 
     let qrScanner = null;
     let syncTimeout = null;
 
-    function getSerializableState() {
+    function getSerializableState(customName) {
       return {
+        nomeCasa: customName || state.nomeCasa || 'Minha Casa',
         items: state.items,
         family: state.family,
         history: state.history,
@@ -536,6 +550,7 @@
 
     function applyLoadedState(parsed) {
       if (!parsed || !Array.isArray(parsed.items)) return;
+      state.nomeCasa = parsed.nomeCasa || 'Minha Casa';
       state.items = parsed.items.map(i => ({
         ...i,
         base_2_adultos: i.base_2_adultos || i.estoque_ideal || 2,
@@ -549,7 +564,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('casa_compras_v3') || localStorage.getItem('casa_compras_v2') || localStorage.getItem('casa_compras_v1');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('casa_compras_v4') || localStorage.getItem('casa_compras_v3') || localStorage.getItem('casa_compras_v2') || localStorage.getItem('casa_compras_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.items) && parsed.items.length > 0) {
@@ -575,69 +590,120 @@
             .from('casa_compras_casas')
             .update({ estado: payload, atualizado_em: new Date().toISOString() })
             .eq('id', cloud.casaId)
-            .then(() => {});
-        }, 400);
+            .then(() => {
+              const target = cloud.houses.find(h => h.id === cloud.casaId);
+              if (target) target.estado = payload;
+            });
+        }, 350);
       }
     }
 
-    async function loadCloudHouse() {
+    function getSelectedHouseStorageKey() {
+      return cloud.user ? `casa_compras_active_${cloud.user.id}` : null;
+    }
+
+    function selectHouse(casaObj) {
+      if (!casaObj) return;
+      cloud.casaId = casaObj.id;
+      cloud.codigoConvite = casaObj.codigo_convite;
+      const key = getSelectedHouseStorageKey();
+      if (key) {
+        try { localStorage.setItem(key, casaObj.id); } catch (e) {}
+      }
+      if (casaObj.estado && Array.isArray(casaObj.estado.items) && casaObj.estado.items.length > 0) {
+        applyLoadedState(casaObj.estado);
+      } else {
+        state.nomeCasa = (casaObj.estado && casaObj.estado.nomeCasa) || 'Minha Casa';
+      }
+      state.checkedIds = {};
+      saveState(true);
+      renderAllCurrent();
+      updateCloudUI();
+    }
+
+    async function loadCloudHouses(preferredId) {
       if (!sbClient || !cloud.user) return;
       const { data: membros } = await sbClient
         .from('casa_compras_membros')
         .select('casa_id')
-        .eq('user_id', cloud.user.id)
-        .limit(1);
+        .eq('user_id', cloud.user.id);
 
       if (!membros || membros.length === 0) {
+        cloud.houses = [];
         cloud.casaId = null;
         cloud.codigoConvite = null;
         updateCloudUI();
         return;
       }
 
-      const casaId = membros[0].casa_id;
-      const { data: casa } = await sbClient
+      const ids = membros.map(m => m.casa_id);
+      const { data: casas } = await sbClient
         .from('casa_compras_casas')
         .select('id, codigo_convite, estado')
-        .eq('id', casaId)
-        .single();
+        .in('id', ids);
 
-      if (casa) {
-        cloud.casaId = casa.id;
-        cloud.codigoConvite = casa.codigo_convite;
-        if (casa.estado && Array.isArray(casa.estado.items) && casa.estado.items.length > 0) {
-          applyLoadedState(casa.estado);
-          saveState(true);
-          renderAllCurrent();
-        }
+      cloud.houses = casas || [];
+
+      let savedId = preferredId;
+      if (!savedId) {
+        const key = getSelectedHouseStorageKey();
+        try { savedId = key ? localStorage.getItem(key) : null; } catch (e) {}
       }
-      updateCloudUI();
+      const chosen = cloud.houses.find(h => h.id === savedId) || cloud.houses[0];
+      if (chosen) {
+        selectHouse(chosen);
+      } else {
+        updateCloudUI();
+      }
     }
 
     function updateCloudUI() {
       const label = document.getElementById('cloud-btn-label');
       const loggedOut = document.getElementById('cloud-logged-out');
-      const noHouse = document.getElementById('cloud-no-house');
-      const connected = document.getElementById('cloud-connected');
+      const loggedIn = document.getElementById('cloud-logged-in');
+      const activeCard = document.getElementById('active-house-card');
+      const housesWrap = document.getElementById('houses-list-wrap');
+      const housesList = document.getElementById('houses-list');
 
       if (!cloud.user) {
         label.textContent = 'Entrar / Sincronizar';
         loggedOut.classList.remove('hidden');
-        noHouse.classList.add('hidden');
-        connected.classList.add('hidden');
-      } else if (!cloud.casaId) {
-        label.textContent = 'Configurar Casa';
-        document.getElementById('user-email-no-house').textContent = cloud.user.email || '';
-        loggedOut.classList.add('hidden');
-        noHouse.classList.remove('hidden');
-        connected.classList.add('hidden');
-      } else {
-        label.textContent = cloud.codigoConvite || 'Sincronizado';
-        document.getElementById('user-email-connected').textContent = cloud.user.email || '';
+        loggedIn.classList.add('hidden');
+        return;
+      }
+
+      loggedOut.classList.add('hidden');
+      loggedIn.classList.remove('hidden');
+      document.getElementById('user-email-label').textContent = cloud.user.email || '';
+
+      if (cloud.casaId) {
+        const nomeAtual = state.nomeCasa || 'Minha Casa';
+        label.textContent = nomeAtual;
+        activeCard.classList.remove('hidden');
         document.getElementById('house-invite-code').textContent = cloud.codigoConvite || '';
-        loggedOut.classList.add('hidden');
-        noHouse.classList.add('hidden');
-        connected.classList.remove('hidden');
+        document.getElementById('input-edit-house-name').value = nomeAtual;
+      } else {
+        label.textContent = 'Criar / Entrar Casa';
+        activeCard.classList.add('hidden');
+      }
+
+      if (cloud.houses.length > 0) {
+        housesWrap.classList.remove('hidden');
+        housesList.innerHTML = cloud.houses.map(h => {
+          const isCurrent = h.id === cloud.casaId;
+          const hName = (h.estado && h.estado.nomeCasa) || 'Minha Casa';
+          return `
+            <button type="button" data-select-house="${h.id}" class="w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition ${isCurrent ? 'bg-teal-50 border-teal-400 text-teal-950' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'}">
+              <div>
+                <p class="text-xs font-bold">${escapeHtml(hName)}</p>
+                <p class="text-[10px] text-slate-500">${escapeHtml(h.codigo_convite)}</p>
+              </div>
+              <span class="text-[10px] font-semibold ${isCurrent ? 'text-teal-700' : 'text-slate-400'}">${isCurrent ? 'Ativa' : 'Selecionar'}</span>
+            </button>
+          `;
+        }).join('');
+      } else {
+        housesWrap.classList.add('hidden');
       }
     }
 
@@ -1370,7 +1436,7 @@
         return;
       }
       cloud.user = data.user;
-      await loadCloudHouse();
+      await loadCloudHouses();
       showToast('Login realizado!');
     });
 
@@ -1385,26 +1451,26 @@
         return;
       }
       cloud.user = data.user;
-      await loadCloudHouse();
-      showToast('Conta criada! Agora crie ou entre em uma casa.');
+      await loadCloudHouses();
+      showToast('Conta criada! Agora crie sua primeira casa.');
     });
 
     document.getElementById('btn-create-house').addEventListener('click', async () => {
       if (!sbClient || !cloud.user) return;
       showCloudError('');
+      const customName = document.getElementById('input-new-house-name').value.trim() || 'Minha Casa';
       const code = 'CASA-' + Math.random().toString(36).substring(2, 6).toUpperCase();
       const { data, error } = await sbClient.rpc('criar_casa', {
         p_codigo: code,
-        p_estado: getSerializableState()
+        p_estado: getSerializableState(customName)
       });
       if (error) {
         showCloudError(error.message);
         return;
       }
-      cloud.casaId = data;
-      cloud.codigoConvite = code;
-      updateCloudUI();
-      showToast(`Casa criada! Código: ${code}`);
+      document.getElementById('input-new-house-name').value = '';
+      await loadCloudHouses(data);
+      showToast(`${customName} criada! Código: ${code}`);
     });
 
     document.getElementById('btn-join-house').addEventListener('click', async () => {
@@ -1415,13 +1481,41 @@
         showCloudError('Digite o código da casa.');
         return;
       }
-      const { error } = await sbClient.rpc('entrar_na_casa', { p_codigo: code });
+      const { data, error } = await sbClient.rpc('entrar_na_casa', { p_codigo: code });
       if (error) {
         showCloudError(error.message);
         return;
       }
-      await loadCloudHouse();
+      document.getElementById('input-join-code').value = '';
+      await loadCloudHouses(data);
       showToast(`Conectado à casa ${code}!`);
+    });
+
+    document.getElementById('houses-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-select-house]');
+      if (!btn) return;
+      const target = cloud.houses.find(h => h.id === btn.dataset.selectHouse);
+      if (target) {
+        selectHouse(target);
+        showToast(`Alternado para ${state.nomeCasa}`);
+      }
+    });
+
+    document.getElementById('btn-save-house-name').addEventListener('click', async () => {
+      const newName = document.getElementById('input-edit-house-name').value.trim();
+      if (!newName) {
+        showCloudError('Digite um nome válido para a casa.');
+        return;
+      }
+      showCloudError('');
+      state.nomeCasa = newName;
+      saveState();
+      const target = cloud.houses.find(h => h.id === cloud.casaId);
+      if (target) {
+        target.estado = getSerializableState(newName);
+      }
+      updateCloudUI();
+      showToast(`Nome alterado para "${newName}"`);
     });
 
     document.getElementById('btn-copy-code').addEventListener('click', () => {
@@ -1434,21 +1528,19 @@
     });
 
     document.getElementById('btn-sync-now').addEventListener('click', async () => {
-      await loadCloudHouse();
+      await loadCloudHouses(cloud.casaId);
       showToast('Dados atualizados da nuvem!');
     });
 
-    async function handleLogout() {
+    document.getElementById('btn-auth-logout').addEventListener('click', async () => {
       if (sbClient) await sbClient.auth.signOut();
       cloud.user = null;
       cloud.casaId = null;
       cloud.codigoConvite = null;
+      cloud.houses = [];
       updateCloudUI();
       showToast('Você saiu da conta');
-    }
-
-    document.getElementById('btn-auth-logout-1').addEventListener('click', handleLogout);
-    document.getElementById('btn-auth-logout-2').addEventListener('click', handleLogout);
+    });
 
     // Init
     loadState();
@@ -1459,7 +1551,7 @@
       sbClient.auth.getSession().then(({ data }) => {
         if (data && data.session && data.session.user) {
           cloud.user = data.session.user;
-          loadCloudHouse();
+          loadCloudHouses();
         } else {
           updateCloudUI();
         }
