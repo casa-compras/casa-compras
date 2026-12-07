@@ -13,6 +13,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -50,10 +51,15 @@
         </div>
       </div>
 
-      <button id="btn-reset-demo" type="button" class="text-xs font-medium text-slate-500 hover:text-teal-700 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition flex items-center gap-1.5 shrink-0" title="Restaurar itens de exemplo">
-        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-        <span class="hidden sm:inline">Restaurar exemplo</span>
-      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-open-cloud" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition flex items-center gap-1.5">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span id="cloud-btn-label">Entrar / Sincronizar</span>
+        </button>
+        <button id="btn-reset-demo" type="button" class="text-xs font-medium text-slate-500 hover:text-teal-700 p-2 rounded-lg hover:bg-slate-100 transition" title="Restaurar itens de exemplo">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
     </div>
 
     <!-- Navigation Tabs -->
@@ -89,7 +95,6 @@
 
     <!-- TELA 1: MINHA DESPENSA -->
     <section id="view-despensa" class="fade-in space-y-4">
-      <!-- KPI Summary -->
       <div class="grid grid-cols-3 gap-2.5">
         <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
           <p class="text-[11px] font-medium text-slate-500">Itens na Casa</p>
@@ -105,7 +110,6 @@
         </div>
       </div>
 
-      <!-- Search + Room Filter -->
       <div class="flex flex-col sm:flex-row gap-2.5">
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -120,24 +124,20 @@
         </div>
       </div>
 
-      <!-- Pantry List -->
       <div id="pantry-list" class="space-y-2.5"></div>
     </section>
 
     <!-- TELA 2: NOTA FISCAL (QR CODE) & ADICIONAR ITEM -->
     <section id="view-adicionar" class="hidden fade-in space-y-4">
-      <!-- Bloco QR Code NFC-e -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <i data-lucide="qr-code" class="w-4 h-4 text-teal-700"></i>
-              <span>Ler Nota Fiscal (QR Code / Cupom)</span>
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Escaneie o QR Code da NFC-e ou cole os itens. O gasto fica gravado na data da nota sem alterar os preços dos meses anteriores.
-            </p>
-          </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="qr-code" class="w-4 h-4 text-teal-700"></i>
+            <span>Ler Nota Fiscal (QR Code / Cupom)</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Escaneie o QR Code da NFC-e para buscar os itens automaticamente via Supabase ou cole os itens abaixo.
+          </p>
         </div>
 
         <div class="flex flex-wrap gap-2">
@@ -155,36 +155,29 @@
           </button>
         </div>
 
-        <!-- Leitor de Câmera -->
         <div id="qr-reader-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-950 p-2">
           <div id="qr-reader" class="w-full"></div>
           <p class="text-[11px] text-slate-300 text-center mt-2">Aponte a câmera para o QR Code impresso no final da nota fiscal.</p>
         </div>
 
-        <!-- Resultado / Link da Nota -->
         <div id="qr-result-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2">
-          <p class="text-xs font-bold text-amber-900">QR Code lido!</p>
+          <p id="qr-result-title" class="text-xs font-bold text-amber-900">QR Code lido!</p>
           <p id="qr-result-text" class="text-[11px] text-amber-800 break-all"></p>
-          <p class="text-[11px] text-amber-900 leading-relaxed">
-            <strong>Aviso técnico:</strong> O portal da SEFAZ bloqueia leitura automática direta pelo navegador. Você pode abrir o link abaixo, copiar os itens e colar na caixa de importação (ou conectar o Supabase na próxima etapa).
-          </p>
           <a id="qr-open-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:underline">
             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
             <span>Abrir nota no portal da SEFAZ</span>
           </a>
         </div>
 
-        <!-- Importação rápida por texto do cupom -->
         <div class="pt-2 border-t border-slate-100 space-y-2">
-          <label for="input-cupom-texto" class="block text-xs font-semibold text-slate-700">Importar itens colados (1 por linha: Produto ; Qtd ; Preço)</label>
-          <textarea id="input-cupom-texto" rows="3" placeholder="Ex:&#10;Arroz Tipo 1 (5kg) ; 2 ; 27.90&#10;Leite Integral (1L) ; 6 ; 5.49" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+          <label for="input-cupom-texto" class="block text-xs font-semibold text-slate-700">Itens da Nota (1 por linha: Produto ; Qtd ; Preço)</label>
+          <textarea id="input-cupom-texto" rows="4" placeholder="Ex:&#10;Arroz Tipo 1 (5kg) ; 2 ; 27.90&#10;Leite Integral (1L) ; 6 ; 5.49" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
           <button id="btn-importar-texto" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
             Importar Itens na Despensa e Registrar Gasto
           </button>
         </div>
       </div>
 
-      <!-- Cadastro Manual -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
         <div class="mb-4">
           <h2 class="text-base font-bold text-slate-900">Ou Cadastrar 1 Produto Manualmente</h2>
@@ -235,7 +228,6 @@
 
     <!-- TELA 3: LISTA DO PRÓXIMO MÊS -->
     <section id="view-lista" class="hidden fade-in space-y-4">
-      <!-- Learning Logic Info + Seasonal Toggle -->
       <div class="bg-teal-50 border border-teal-200 rounded-2xl p-4 space-y-3">
         <div class="flex items-start gap-2.5">
           <div class="w-8 h-8 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0 mt-0.5">
@@ -258,11 +250,10 @@
         </label>
       </div>
 
-      <!-- Action Buttons -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p id="lista-resumo" class="text-xs font-semibold text-slate-600"></p>
         <div class="flex items-center gap-2">
-          <button id="btn-fechar-mes" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5" title="Salva o consumo deste mês no aprendizado e inicia um novo ciclo">
+          <button id="btn-fechar-mes" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
             <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
             <span>Virar Mês</span>
           </button>
@@ -273,13 +264,11 @@
         </div>
       </div>
 
-      <!-- Shopping List Items -->
       <div id="shopping-list" class="space-y-2.5"></div>
     </section>
 
     <!-- TELA 4: HISTÓRICO MENSAL DE CONSUMO E GASTOS -->
     <section id="view-historico" class="hidden fade-in space-y-4">
-      <!-- Filtro por Mês -->
       <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs flex items-center justify-between gap-3">
         <div>
           <p class="text-xs font-bold text-slate-900">Período de Análise</p>
@@ -305,13 +294,11 @@
         </div>
       </div>
 
-      <!-- Divisão por Ambiente -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
         <h2 class="text-sm font-bold text-slate-900">Gastos por Categoria</h2>
         <div id="gastos-por-ambiente" class="space-y-2.5"></div>
       </div>
 
-      <!-- Histórico de Compras -->
       <div class="space-y-2.5">
         <h2 class="text-sm font-bold text-slate-900">Lançamentos e Notas Registradas</h2>
         <div id="historico-lista" class="space-y-2.5"></div>
@@ -392,6 +379,81 @@
 
   </main>
 
+  <!-- Modal Conta da Família (Supabase) -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-teal-700"></i>
+          <span>Sincronização da Família</span>
+        </h2>
+        <button id="btn-close-cloud" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Estado Desconectado -->
+      <div id="cloud-logged-out" class="space-y-3">
+        <p class="text-xs text-slate-500">Entre ou crie sua conta para sincronizar a despensa e os gastos entre todos os celulares da casa.</p>
+        <div>
+          <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
+          <input id="auth-email" type="email" placeholder="seu@email.com" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+        <div>
+          <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1">Senha (mínimo 6 caracteres)</label>
+          <input id="auth-password" type="password" placeholder="••••••" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-auth-login" type="button" class="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">Entrar</button>
+          <button id="btn-auth-signup" type="button" class="py-2.5 px-3 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-xl transition">Criar Conta</button>
+        </div>
+      </div>
+
+      <!-- Estado Logado sem Casa vinculada -->
+      <div id="cloud-no-house" class="hidden space-y-4">
+        <p class="text-xs text-slate-600">Conta conectada (<strong id="user-email-no-house"></strong>). Agora crie uma nova casa ou entre em uma casa já existente:</p>
+
+        <button id="btn-create-house" type="button" class="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-xl transition">
+          Criar Minha Casa (Gerar Código de Convite)
+        </button>
+
+        <div class="border-t border-slate-100 pt-3 space-y-2">
+          <label for="input-join-code" class="block text-xs font-semibold text-slate-700">Ou entrar na casa de um familiar (Código):</label>
+          <div class="flex gap-2">
+            <input id="input-join-code" type="text" placeholder="Ex: CASA-4F2A" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <button id="btn-join-house" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">Entrar</button>
+          </div>
+        </div>
+
+        <button id="btn-auth-logout-1" type="button" class="w-full py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl transition">Sair da Conta</button>
+      </div>
+
+      <!-- Estado Sincronizado -->
+      <div id="cloud-connected" class="hidden space-y-3">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
+          <p class="text-xs font-semibold text-emerald-900">Sincronização em tempo real ativa</p>
+          <p class="text-[11px] text-emerald-800">Conta: <strong id="user-email-connected"></strong></p>
+          <div class="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-lg px-3 py-2">
+            <div>
+              <span class="text-[10px] text-slate-500 block">Código de convite da sua casa:</span>
+              <strong id="house-invite-code" class="text-sm font-bold text-slate-900 tracking-wide">CASA-XXXX</strong>
+            </div>
+            <button id="btn-copy-code" type="button" class="px-2.5 py-1.5 bg-teal-700 text-white text-[11px] font-semibold rounded-lg hover:bg-teal-800 transition">
+              Copiar
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-sync-now" type="button" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
+          Atualizar da Nuvem Agora
+        </button>
+        <button id="btn-auth-logout-2" type="button" class="w-full py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl transition">Sair da Conta</button>
+      </div>
+
+      <p id="cloud-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-2.5"></p>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 flex items-center gap-2">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400"></i>
@@ -399,6 +461,12 @@
   </div>
 
   <script>
+    const SUPABASE_URL = 'https://mjimhfinnnvmduoytgda.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_s2xMGFsaTjbee7wkA1KBUg_OL-oqJxJ';
+    const sbClient = typeof supabase !== 'undefined'
+      ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
     const STORAGE_KEY = 'casa_compras_v4';
 
     const DEFAULT_FAMILY = {
@@ -448,7 +516,36 @@
       checkedIds: {}
     };
 
+    let cloud = {
+      user: null,
+      casaId: null,
+      codigoConvite: null
+    };
+
     let qrScanner = null;
+    let syncTimeout = null;
+
+    function getSerializableState() {
+      return {
+        items: state.items,
+        family: state.family,
+        history: state.history,
+        modoExcecao: state.modoExcecao
+      };
+    }
+
+    function applyLoadedState(parsed) {
+      if (!parsed || !Array.isArray(parsed.items)) return;
+      state.items = parsed.items.map(i => ({
+        ...i,
+        base_2_adultos: i.base_2_adultos || i.estoque_ideal || 2,
+        preco_unitario: typeof i.preco_unitario === 'number' ? i.preco_unitario : 0,
+        historico_consumo: Array.isArray(i.historico_consumo) ? i.historico_consumo : []
+      }));
+      state.modoExcecao = Boolean(parsed.modoExcecao);
+      if (parsed.family) state.family = { ...DEFAULT_FAMILY, ...parsed.family };
+      state.history = Array.isArray(parsed.history) ? parsed.history : [];
+    }
 
     function loadState() {
       try {
@@ -456,15 +553,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.items) && parsed.items.length > 0) {
-            state.items = parsed.items.map(i => ({
-              ...i,
-              base_2_adultos: i.base_2_adultos || i.estoque_ideal || 2,
-              preco_unitario: typeof i.preco_unitario === 'number' ? i.preco_unitario : 0,
-              historico_consumo: Array.isArray(i.historico_consumo) ? i.historico_consumo : []
-            }));
-            state.modoExcecao = Boolean(parsed.modoExcecao);
-            if (parsed.family) state.family = { ...DEFAULT_FAMILY, ...parsed.family };
-            state.history = Array.isArray(parsed.history) ? parsed.history : [...DEFAULT_HISTORY];
+            applyLoadedState(parsed);
             return;
           }
         }
@@ -473,15 +562,101 @@
       state.history = DEFAULT_HISTORY.map(h => ({ ...h, itens: [...h.itens] }));
     }
 
-    function saveState() {
+    function saveState(skipCloud) {
+      const payload = getSerializableState();
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          items: state.items,
-          family: state.family,
-          history: state.history,
-          modoExcecao: state.modoExcecao
-        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {}
+
+      if (!skipCloud && sbClient && cloud.user && cloud.casaId) {
+        clearTimeout(syncTimeout);
+        syncTimeout = setTimeout(() => {
+          sbClient
+            .from('casa_compras_casas')
+            .update({ estado: payload, atualizado_em: new Date().toISOString() })
+            .eq('id', cloud.casaId)
+            .then(() => {});
+        }, 400);
+      }
+    }
+
+    async function loadCloudHouse() {
+      if (!sbClient || !cloud.user) return;
+      const { data: membros } = await sbClient
+        .from('casa_compras_membros')
+        .select('casa_id')
+        .eq('user_id', cloud.user.id)
+        .limit(1);
+
+      if (!membros || membros.length === 0) {
+        cloud.casaId = null;
+        cloud.codigoConvite = null;
+        updateCloudUI();
+        return;
+      }
+
+      const casaId = membros[0].casa_id;
+      const { data: casa } = await sbClient
+        .from('casa_compras_casas')
+        .select('id, codigo_convite, estado')
+        .eq('id', casaId)
+        .single();
+
+      if (casa) {
+        cloud.casaId = casa.id;
+        cloud.codigoConvite = casa.codigo_convite;
+        if (casa.estado && Array.isArray(casa.estado.items) && casa.estado.items.length > 0) {
+          applyLoadedState(casa.estado);
+          saveState(true);
+          renderAllCurrent();
+        }
+      }
+      updateCloudUI();
+    }
+
+    function updateCloudUI() {
+      const label = document.getElementById('cloud-btn-label');
+      const loggedOut = document.getElementById('cloud-logged-out');
+      const noHouse = document.getElementById('cloud-no-house');
+      const connected = document.getElementById('cloud-connected');
+
+      if (!cloud.user) {
+        label.textContent = 'Entrar / Sincronizar';
+        loggedOut.classList.remove('hidden');
+        noHouse.classList.add('hidden');
+        connected.classList.add('hidden');
+      } else if (!cloud.casaId) {
+        label.textContent = 'Configurar Casa';
+        document.getElementById('user-email-no-house').textContent = cloud.user.email || '';
+        loggedOut.classList.add('hidden');
+        noHouse.classList.remove('hidden');
+        connected.classList.add('hidden');
+      } else {
+        label.textContent = cloud.codigoConvite || 'Sincronizado';
+        document.getElementById('user-email-connected').textContent = cloud.user.email || '';
+        document.getElementById('house-invite-code').textContent = cloud.codigoConvite || '';
+        loggedOut.classList.add('hidden');
+        noHouse.classList.add('hidden');
+        connected.classList.remove('hidden');
+      }
+    }
+
+    function showCloudError(msg) {
+      const el = document.getElementById('cloud-error');
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function renderAllCurrent() {
+      renderPantry();
+      if (state.activeTab === 'lista') renderShoppingList();
+      if (state.activeTab === 'historico') renderHistory();
+      if (state.activeTab === 'familia') renderFamily();
     }
 
     function formatBRL(val) {
@@ -531,7 +706,7 @@
       toastTimer = setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 2400);
+      }, 2600);
     }
 
     function getStatusInfo(item) {
@@ -742,7 +917,6 @@
     }
 
     function renderHistory() {
-      // Popula seletor de meses disponíveis
       const selectEl = document.getElementById('select-mes-historico');
       const monthsSet = new Set();
       state.history.forEach(h => {
@@ -777,7 +951,6 @@
       document.getElementById('gasto-qtd-itens').textContent = qtdItensPeriodo;
       document.getElementById('gasto-previsao').textContent = formatBRL(previsaoProximoMes);
 
-      // Por categoria (inclui Outros)
       const byRoom = { Cozinha: 0, Banheiro: 0, Limpeza: 0, Outros: 0 };
       filteredHistory.forEach(h => {
         (h.itens || []).forEach(it => {
@@ -844,7 +1017,7 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Event Listeners
+    // Tabs & Filters
     document.getElementById('tab-despensa').addEventListener('click', () => switchTab('despensa'));
     document.getElementById('tab-adicionar').addEventListener('click', () => switchTab('adicionar'));
     document.getElementById('tab-lista').addEventListener('click', () => switchTab('lista'));
@@ -906,7 +1079,42 @@
       }
     });
 
-    // QR Code Camera
+    // QR Code Camera + Supabase Edge Function 'ler-nfce'
+    async function handleScannedQr(decodedText) {
+      const box = document.getElementById('qr-result-box');
+      const titleEl = document.getElementById('qr-result-title');
+      const txtEl = document.getElementById('qr-result-text');
+      const linkEl = document.getElementById('qr-open-link');
+
+      txtEl.textContent = decodedText;
+      if (/^https?:\/\//i.test(decodedText)) {
+        linkEl.href = decodedText;
+        linkEl.classList.remove('hidden');
+      } else {
+        linkEl.classList.add('hidden');
+      }
+      box.classList.remove('hidden');
+
+      if (sbClient && /^https?:\/\//i.test(decodedText)) {
+        titleEl.textContent = 'Consultando itens da nota na SEFAZ...';
+        try {
+          const { data, error } = await sbClient.functions.invoke('ler-nfce', {
+            body: { url: decodedText }
+          });
+          if (!error && data && Array.isArray(data.items) && data.items.length > 0) {
+            const lines = data.items.map(it => `${it.nome} ; ${it.qtd} ; ${Number(it.preco || 0).toFixed(2)}`);
+            document.getElementById('input-cupom-texto').value = lines.join('\n');
+            titleEl.textContent = `${data.items.length} item(ns) extraídos da nota! Confira abaixo e clique em Importar.`;
+            showToast(`${data.items.length} itens carregados da SEFAZ!`);
+            return;
+          }
+        } catch (err) {}
+      }
+
+      titleEl.textContent = 'QR Code lido! Abra o link ou cole os itens abaixo:';
+      showToast('QR Code da nota lido!');
+    }
+
     document.getElementById('btn-start-qr').addEventListener('click', () => {
       if (typeof Html5Qrcode === 'undefined') {
         showToast('Biblioteca de câmera ainda carregando. Tente em instantes.');
@@ -926,18 +1134,7 @@
         { fps: 10, qrbox: { width: 230, height: 230 } },
         (decodedText) => {
           stopQrScanner();
-          const box = document.getElementById('qr-result-box');
-          const txtEl = document.getElementById('qr-result-text');
-          const linkEl = document.getElementById('qr-open-link');
-          txtEl.textContent = decodedText;
-          if (/^https?:\/\//i.test(decodedText)) {
-            linkEl.href = decodedText;
-            linkEl.classList.remove('hidden');
-          } else {
-            linkEl.classList.add('hidden');
-          }
-          box.classList.remove('hidden');
-          showToast('QR Code da nota lido com sucesso!');
+          handleScannedQr(decodedText);
         },
         () => {}
       ).catch(() => {
@@ -1147,17 +1344,127 @@
       state.modoExcecao = false;
       state.historyMonthFilter = 'TODOS';
       saveState();
-      renderPantry();
-      if (state.activeTab === 'lista') renderShoppingList();
-      if (state.activeTab === 'historico') renderHistory();
-      if (state.activeTab === 'familia') renderFamily();
+      renderAllCurrent();
       showToast('Exemplo restaurado');
     });
+
+    // Cloud Modal Events
+    document.getElementById('btn-open-cloud').addEventListener('click', () => {
+      showCloudError('');
+      document.getElementById('cloud-modal').classList.remove('hidden');
+      updateCloudUI();
+    });
+
+    document.getElementById('btn-close-cloud').addEventListener('click', () => {
+      document.getElementById('cloud-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-auth-login').addEventListener('click', async () => {
+      if (!sbClient) return;
+      showCloudError('');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        showCloudError(error.message);
+        return;
+      }
+      cloud.user = data.user;
+      await loadCloudHouse();
+      showToast('Login realizado!');
+    });
+
+    document.getElementById('btn-auth-signup').addEventListener('click', async () => {
+      if (!sbClient) return;
+      showCloudError('');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const { data, error } = await sbClient.auth.signUp({ email, password });
+      if (error) {
+        showCloudError(error.message);
+        return;
+      }
+      cloud.user = data.user;
+      await loadCloudHouse();
+      showToast('Conta criada! Agora crie ou entre em uma casa.');
+    });
+
+    document.getElementById('btn-create-house').addEventListener('click', async () => {
+      if (!sbClient || !cloud.user) return;
+      showCloudError('');
+      const code = 'CASA-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+      const { data, error } = await sbClient.rpc('criar_casa', {
+        p_codigo: code,
+        p_estado: getSerializableState()
+      });
+      if (error) {
+        showCloudError(error.message);
+        return;
+      }
+      cloud.casaId = data;
+      cloud.codigoConvite = code;
+      updateCloudUI();
+      showToast(`Casa criada! Código: ${code}`);
+    });
+
+    document.getElementById('btn-join-house').addEventListener('click', async () => {
+      if (!sbClient || !cloud.user) return;
+      showCloudError('');
+      const code = document.getElementById('input-join-code').value.trim().toUpperCase();
+      if (!code) {
+        showCloudError('Digite o código da casa.');
+        return;
+      }
+      const { error } = await sbClient.rpc('entrar_na_casa', { p_codigo: code });
+      if (error) {
+        showCloudError(error.message);
+        return;
+      }
+      await loadCloudHouse();
+      showToast(`Conectado à casa ${code}!`);
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const code = cloud.codigoConvite || '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast('Código copiado!')).catch(() => {});
+      } else {
+        showToast(`Código: ${code}`);
+      }
+    });
+
+    document.getElementById('btn-sync-now').addEventListener('click', async () => {
+      await loadCloudHouse();
+      showToast('Dados atualizados da nuvem!');
+    });
+
+    async function handleLogout() {
+      if (sbClient) await sbClient.auth.signOut();
+      cloud.user = null;
+      cloud.casaId = null;
+      cloud.codigoConvite = null;
+      updateCloudUI();
+      showToast('Você saiu da conta');
+    }
+
+    document.getElementById('btn-auth-logout-1').addEventListener('click', handleLogout);
+    document.getElementById('btn-auth-logout-2').addEventListener('click', handleLogout);
 
     // Init
     loadState();
     renderPantry();
     lucide.createIcons();
+
+    if (sbClient) {
+      sbClient.auth.getSession().then(({ data }) => {
+        if (data && data.session && data.session.user) {
+          cloud.user = data.session.user;
+          loadCloudHouse();
+        } else {
+          updateCloudUI();
+        }
+      });
+    }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
