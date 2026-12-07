@@ -116,6 +116,7 @@
           <button type="button" data-room="Cozinha" class="room-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0 transition">Cozinha</button>
           <button type="button" data-room="Banheiro" class="room-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0 transition">Banheiro</button>
           <button type="button" data-room="Limpeza" class="room-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0 transition">Limpeza</button>
+          <button type="button" data-room="Outros" class="room-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0 transition">Outros</button>
         </div>
       </div>
 
@@ -134,7 +135,7 @@
               <span>Ler Nota Fiscal (QR Code / Cupom)</span>
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">
-              Escaneie o QR Code da NFC-e com a câmera do celular ou cole os itens do cupom para dar entrada de uma vez.
+              Escaneie o QR Code da NFC-e ou cole os itens. O gasto fica gravado na data da nota sem alterar os preços dos meses anteriores.
             </p>
           </div>
         </div>
@@ -165,7 +166,7 @@
           <p class="text-xs font-bold text-amber-900">QR Code lido!</p>
           <p id="qr-result-text" class="text-[11px] text-amber-800 break-all"></p>
           <p class="text-[11px] text-amber-900 leading-relaxed">
-            <strong>Aviso técnico:</strong> O portal da SEFAZ bloqueia leitura automática direta pelo navegador. Você pode abrir o link abaixo, copiar a lista de itens da nota e colar na caixa de importação rápida (ou conectar o Supabase depois para puxar automático).
+            <strong>Aviso técnico:</strong> O portal da SEFAZ bloqueia leitura automática direta pelo navegador. Você pode abrir o link abaixo, copiar os itens e colar na caixa de importação (ou conectar o Supabase na próxima etapa).
           </p>
           <a id="qr-open-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:underline">
             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
@@ -193,20 +194,21 @@
         <form id="add-item-form" class="space-y-4">
           <div>
             <label for="input-nome" class="block text-xs font-semibold text-slate-700 mb-1.5">Nome do Produto</label>
-            <input id="input-nome" type="text" required placeholder="Ex: Café em Pó 500g, Arroz 5kg, Fralda..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <input id="input-nome" type="text" required placeholder="Ex: Café em Pó 500g, Pilha AA, Ração..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="input-ambiente" class="block text-xs font-semibold text-slate-700 mb-1.5">Ambiente da Casa</label>
+              <label for="input-ambiente" class="block text-xs font-semibold text-slate-700 mb-1.5">Ambiente / Categoria</label>
               <select id="input-ambiente" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
                 <option value="Cozinha">Cozinha</option>
                 <option value="Banheiro">Banheiro</option>
                 <option value="Limpeza">Limpeza</option>
+                <option value="Outros">Outros</option>
               </select>
             </div>
             <div>
-              <label for="input-preco" class="block text-xs font-semibold text-slate-700 mb-1.5">Preço Unitário (R$)</label>
+              <label for="input-preco" class="block text-xs font-semibold text-slate-700 mb-1.5">Preço Unitário Atual (R$)</label>
               <input id="input-preco" type="number" step="0.01" min="0" value="0.00" placeholder="Ex: 12.50" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
             </div>
           </div>
@@ -275,32 +277,43 @@
       <div id="shopping-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- TELA 4: HISTÓRICO DE CONSUMO E GASTOS -->
+    <!-- TELA 4: HISTÓRICO MENSAL DE CONSUMO E GASTOS -->
     <section id="view-historico" class="hidden fade-in space-y-4">
+      <!-- Filtro por Mês -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-slate-900">Período de Análise</p>
+          <p class="text-[11px] text-slate-500">Valores históricos preservados na data de cada compra</p>
+        </div>
+        <select id="select-mes-historico" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600">
+          <option value="TODOS">Todos os meses</option>
+        </select>
+      </div>
+
       <div class="grid grid-cols-3 gap-2.5">
         <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
-          <p class="text-[11px] font-medium text-slate-500">Gasto no Mês</p>
+          <p class="text-[11px] font-medium text-slate-500">Gasto no Período</p>
           <p id="gasto-mes" class="text-base sm:text-xl font-bold text-teal-700 mt-0.5">R$ 0,00</p>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
-          <p class="text-[11px] font-medium text-slate-500">Total Registrado</p>
-          <p id="gasto-total" class="text-base sm:text-xl font-bold text-slate-900 mt-0.5">R$ 0,00</p>
+          <p class="text-[11px] font-medium text-slate-500">Unidades Compradas</p>
+          <p id="gasto-qtd-itens" class="text-base sm:text-xl font-bold text-slate-900 mt-0.5">0</p>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
-          <p class="text-[11px] font-medium text-slate-500">Compras Feitas</p>
-          <p id="gasto-compras-qtd" class="text-base sm:text-xl font-bold text-slate-900 mt-0.5">0</p>
+          <p class="text-[11px] font-medium text-slate-500">Previsão Próx. Mês</p>
+          <p id="gasto-previsao" class="text-base sm:text-xl font-bold text-amber-600 mt-0.5">R$ 0,00</p>
         </div>
       </div>
 
       <!-- Divisão por Ambiente -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-        <h2 class="text-sm font-bold text-slate-900">Gastos por Ambiente</h2>
+        <h2 class="text-sm font-bold text-slate-900">Gastos por Categoria</h2>
         <div id="gastos-por-ambiente" class="space-y-2.5"></div>
       </div>
 
       <!-- Histórico de Compras -->
       <div class="space-y-2.5">
-        <h2 class="text-sm font-bold text-slate-900">Histórico de Compras e Notas</h2>
+        <h2 class="text-sm font-bold text-slate-900">Lançamentos e Notas Registradas</h2>
         <div id="historico-lista" class="space-y-2.5"></div>
       </div>
     </section>
@@ -386,7 +399,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'casa_compras_v3';
+    const STORAGE_KEY = 'casa_compras_v4';
 
     const DEFAULT_FAMILY = {
       adultos: 2,
@@ -403,7 +416,8 @@
       { id: '5', nome: 'Papel Higiênico (12 un.)', ambiente: 'Banheiro', quantidade_atual: 1, consumido_no_mes: 2, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 22.50, historico_consumo: [2] },
       { id: '6', nome: 'Pasta de Dente', ambiente: 'Banheiro', quantidade_atual: 2, consumido_no_mes: 1, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 6.90, historico_consumo: [1, 2] },
       { id: '7', nome: 'Detergente Líquido', ambiente: 'Limpeza', quantidade_atual: 0, consumido_no_mes: 3, estoque_ideal: 3, base_2_adultos: 3, preco_unitario: 2.99, historico_consumo: [3] },
-      { id: '8', nome: 'Sabão em Pó (1,6kg)', ambiente: 'Limpeza', quantidade_atual: 1, consumido_no_mes: 1, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 24.90, historico_consumo: [1, 2] }
+      { id: '8', nome: 'Sabão em Pó (1,6kg)', ambiente: 'Limpeza', quantidade_atual: 1, consumido_no_mes: 1, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 24.90, historico_consumo: [1, 2] },
+      { id: '9', nome: 'Pilha Alcalina AA (4 un.)', ambiente: 'Outros', quantidade_atual: 1, consumido_no_mes: 0, estoque_ideal: 2, base_2_adultos: 2, preco_unitario: 18.00, historico_consumo: [1] }
     ];
 
     const DEFAULT_HISTORY = [
@@ -413,11 +427,11 @@
         origem: 'Compra do Mês',
         total: 184.50,
         itens: [
-          { nome: 'Arroz Tipo 1 (5kg)', ambiente: 'Cozinha', qtd: 2, subtotal: 55.80 },
-          { nome: 'Leite Integral (1L)', ambiente: 'Cozinha', qtd: 6, subtotal: 32.94 },
-          { nome: 'Café em Pó (500g)', ambiente: 'Cozinha', qtd: 3, subtotal: 59.70 },
-          { nome: 'Papel Higiênico (12 un.)', ambiente: 'Banheiro', qtd: 1, subtotal: 22.50 },
-          { nome: 'Detergente Líquido', ambiente: 'Limpeza', qtd: 4, subtotal: 13.56 }
+          { nome: 'Arroz Tipo 1 (5kg)', ambiente: 'Cozinha', qtd: 2, preco_pago: 27.90, subtotal: 55.80 },
+          { nome: 'Leite Integral (1L)', ambiente: 'Cozinha', qtd: 6, preco_pago: 5.49, subtotal: 32.94 },
+          { nome: 'Café em Pó (500g)', ambiente: 'Cozinha', qtd: 3, preco_pago: 19.90, subtotal: 59.70 },
+          { nome: 'Papel Higiênico (12 un.)', ambiente: 'Banheiro', qtd: 1, preco_pago: 22.50, subtotal: 22.50 },
+          { nome: 'Detergente Líquido', ambiente: 'Limpeza', qtd: 4, preco_pago: 3.39, subtotal: 13.56 }
         ]
       }
     ];
@@ -428,6 +442,7 @@
       history: [],
       activeTab: 'despensa',
       roomFilter: 'Todos',
+      historyMonthFilter: 'TODOS',
       search: '',
       modoExcecao: false,
       checkedIds: {}
@@ -437,7 +452,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('casa_compras_v2') || localStorage.getItem('casa_compras_v1');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('casa_compras_v3') || localStorage.getItem('casa_compras_v2') || localStorage.getItem('casa_compras_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.items) && parsed.items.length > 0) {
@@ -471,6 +486,14 @@
 
     function formatBRL(val) {
       return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatMonthLabel(ym) {
+      if (!ym || !ym.includes('-')) return ym;
+      const [y, m] = ym.split('-');
+      const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const idx = parseInt(m, 10) - 1;
+      return `${months[idx] || m}/${y}`;
     }
 
     function getFamilyWeight() {
@@ -719,23 +742,46 @@
     }
 
     function renderHistory() {
-      const now = new Date();
-      const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
-      const gastoMes = state.history
-        .filter(h => (h.data || '').startsWith(currentMonthPrefix))
-        .reduce((acc, h) => acc + (h.total || 0), 0);
-      const gastoTotal = state.history.reduce((acc, h) => acc + (h.total || 0), 0);
-
-      document.getElementById('gasto-mes').textContent = formatBRL(gastoMes);
-      document.getElementById('gasto-total').textContent = formatBRL(gastoTotal);
-      document.getElementById('gasto-compras-qtd').textContent = state.history.length;
-
-      // Por ambiente
-      const byRoom = { Cozinha: 0, Banheiro: 0, Limpeza: 0 };
+      // Popula seletor de meses disponíveis
+      const selectEl = document.getElementById('select-mes-historico');
+      const monthsSet = new Set();
       state.history.forEach(h => {
+        if (h.data && h.data.length >= 7) {
+          monthsSet.add(h.data.slice(0, 7));
+        }
+      });
+      const months = Array.from(monthsSet).sort().reverse();
+      const currentSelection = state.historyMonthFilter;
+      selectEl.innerHTML = '<option value="TODOS">Todos os meses</option>' +
+        months.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`).join('');
+      if (currentSelection === 'TODOS' || months.includes(currentSelection)) {
+        selectEl.value = currentSelection;
+      } else {
+        state.historyMonthFilter = 'TODOS';
+        selectEl.value = 'TODOS';
+      }
+
+      const filteredHistory = state.historyMonthFilter === 'TODOS'
+        ? state.history
+        : state.history.filter(h => (h.data || '').startsWith(state.historyMonthFilter));
+
+      const gastoPeriodo = filteredHistory.reduce((acc, h) => acc + (h.total || 0), 0);
+      const qtdItensPeriodo = filteredHistory.reduce((acc, h) => {
+        return acc + (h.itens || []).reduce((s, it) => s + (it.qtd || 0), 0);
+      }, 0);
+      const previsaoProximoMes = state.items.reduce((acc, item) => {
+        return acc + (getComprarProximoMes(item) * (item.preco_unitario || 0));
+      }, 0);
+
+      document.getElementById('gasto-mes').textContent = formatBRL(gastoPeriodo);
+      document.getElementById('gasto-qtd-itens').textContent = qtdItensPeriodo;
+      document.getElementById('gasto-previsao').textContent = formatBRL(previsaoProximoMes);
+
+      // Por categoria (inclui Outros)
+      const byRoom = { Cozinha: 0, Banheiro: 0, Limpeza: 0, Outros: 0 };
+      filteredHistory.forEach(h => {
         (h.itens || []).forEach(it => {
-          const r = byRoom[it.ambiente] !== undefined ? it.ambiente : 'Cozinha';
+          const r = byRoom[it.ambiente] !== undefined ? it.ambiente : 'Outros';
           byRoom[r] += (it.subtotal || 0);
         });
       });
@@ -757,16 +803,16 @@
       }).join('');
 
       const listEl = document.getElementById('historico-lista');
-      if (state.history.length === 0) {
+      if (filteredHistory.length === 0) {
         listEl.innerHTML = `
           <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
-            Nenhuma compra registrada ainda. Use "Repor e Registrar Gasto" na aba Compras ou importe um cupom na aba "Nota / +".
+            Nenhuma compra registrada neste período.
           </div>
         `;
         return;
       }
 
-      listEl.innerHTML = state.history.map(h => {
+      listEl.innerHTML = filteredHistory.map(h => {
         const resumoItens = (h.itens || []).map(i => `${i.qtd}x ${escapeHtml(i.nome)}`).join(', ');
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1.5">
@@ -804,6 +850,11 @@
     document.getElementById('tab-lista').addEventListener('click', () => switchTab('lista'));
     document.getElementById('tab-historico').addEventListener('click', () => switchTab('historico'));
     document.getElementById('tab-familia').addEventListener('click', () => switchTab('familia'));
+
+    document.getElementById('select-mes-historico').addEventListener('change', (e) => {
+      state.historyMonthFilter = e.target.value;
+      renderHistory();
+    });
 
     document.getElementById('search-input').addEventListener('input', (e) => {
       state.search = e.target.value;
@@ -899,7 +950,7 @@
 
     document.getElementById('btn-demo-nota').addEventListener('click', () => {
       document.getElementById('input-cupom-texto').value =
-        'Arroz Tipo 1 (5kg) ; 2 ; 27.90\nLeite Integral (1L) ; 4 ; 5.49\nDetergente Líquido ; 3 ; 2.99';
+        'Arroz Tipo 1 (5kg) ; 2 ; 27.90\nLeite Integral (1L) ; 4 ; 5.49\nPilha Alcalina AA (4 un.) ; 1 ; 18.00';
       showToast('Cupom de exemplo preenchido! Clique em Importar.');
     });
 
@@ -928,7 +979,7 @@
           existing = {
             id: String(Date.now() + Math.random()),
             nome,
-            ambiente: 'Cozinha',
+            ambiente: 'Outros',
             quantidade_atual: qtd,
             consumido_no_mes: 0,
             estoque_ideal: Math.max(1, qtd),
@@ -940,7 +991,7 @@
         }
         const subtotal = qtd * preco;
         totalCompra += subtotal;
-        boughtItems.push({ nome: existing.nome, ambiente: existing.ambiente, qtd, subtotal });
+        boughtItems.push({ nome: existing.nome, ambiente: existing.ambiente, qtd, preco_pago: preco, subtotal });
       });
 
       if (boughtItems.length > 0) {
@@ -1017,9 +1068,10 @@
           const comprar = getComprarProximoMes(item);
           if (comprar > 0) {
             item.quantidade_atual += comprar;
-            const subtotal = comprar * (item.preco_unitario || 0);
+            const preco = item.preco_unitario || 0;
+            const subtotal = comprar * preco;
             totalCompra += subtotal;
-            boughtItems.push({ nome: item.nome, ambiente: item.ambiente, qtd: comprar, subtotal });
+            boughtItems.push({ nome: item.nome, ambiente: item.ambiente, qtd: comprar, preco_pago: preco, subtotal });
           }
           delete state.checkedIds[item.id];
         }
@@ -1093,6 +1145,7 @@
       state.history = DEFAULT_HISTORY.map(h => ({ ...h, itens: [...h.itens] }));
       state.checkedIds = {};
       state.modoExcecao = false;
+      state.historyMonthFilter = 'TODOS';
       saveState();
       renderPantry();
       if (state.activeTab === 'lista') renderShoppingList();
