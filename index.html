@@ -478,7 +478,7 @@
       ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
 
-    const STORAGE_KEY = 'casa_compras_v5';
+    const STORAGE_KEY = 'casa_compras_v6';
 
     const DEFAULT_FAMILY = {
       adultos: 2,
@@ -564,7 +564,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('casa_compras_v4') || localStorage.getItem('casa_compras_v3') || localStorage.getItem('casa_compras_v2') || localStorage.getItem('casa_compras_v1');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('casa_compras_v5') || localStorage.getItem('casa_compras_v4') || localStorage.getItem('casa_compras_v3') || localStorage.getItem('casa_compras_v2') || localStorage.getItem('casa_compras_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.items) && parsed.items.length > 0) {
@@ -623,24 +623,35 @@
 
     async function loadCloudHouses(preferredId) {
       if (!sbClient || !cloud.user) return;
-      const { data: membros } = await sbClient
+      const { data: membros, error: errMembros } = await sbClient
         .from('casa_compras_membros')
         .select('casa_id')
         .eq('user_id', cloud.user.id);
+
+      if (errMembros) {
+        showCloudError('Erro ao buscar suas casas: ' + errMembros.message);
+        updateCloudUI();
+        return;
+      }
 
       if (!membros || membros.length === 0) {
         cloud.houses = [];
         cloud.casaId = null;
         cloud.codigoConvite = null;
+        updateHeaderAndBadge();
         updateCloudUI();
         return;
       }
 
       const ids = membros.map(m => m.casa_id);
-      const { data: casas } = await sbClient
+      const { data: casas, error: errCasas } = await sbClient
         .from('casa_compras_casas')
         .select('id, codigo_convite, estado')
         .in('id', ids);
+
+      if (errCasas) {
+        showCloudError('Erro ao carregar dados das casas: ' + errCasas.message);
+      }
 
       cloud.houses = casas || [];
 
@@ -678,7 +689,7 @@
 
       if (cloud.casaId) {
         const nomeAtual = state.nomeCasa || 'Minha Casa';
-        label.textContent = nomeAtual;
+        label.textContent = `${nomeAtual} ▾`;
         activeCard.classList.remove('hidden');
         document.getElementById('house-invite-code').textContent = cloud.codigoConvite || '';
         document.getElementById('input-edit-house-name').value = nomeAtual;
@@ -855,7 +866,10 @@
     }
 
     function updateHeaderAndBadge() {
-      document.getElementById('header-family-summary').textContent = getFamilySummaryText();
+      const casaLabel = cloud.casaId
+        ? `${state.nomeCasa || 'Minha Casa'}`
+        : 'Modo local';
+      document.getElementById('header-family-summary').textContent = `${casaLabel} • ${getFamilySummaryText()}`;
       const toBuyCount = state.items.filter(i => getComprarProximoMes(i) > 0).length;
       document.getElementById('badge-lista-count').textContent = toBuyCount;
     }
@@ -1419,6 +1433,9 @@
       showCloudError('');
       document.getElementById('cloud-modal').classList.remove('hidden');
       updateCloudUI();
+      if (cloud.user) {
+        loadCloudHouses(cloud.casaId);
+      }
     });
 
     document.getElementById('btn-close-cloud').addEventListener('click', () => {
