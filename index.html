@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.10</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.11</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -98,9 +98,12 @@
 
     <!-- TELA 1: MINHA DESPENSA -->
     <section id="view-despensa" class="fade-in space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-1 bg-teal-50 border border-teal-200 rounded-xl px-3.5 py-2.5">
-        <span class="text-xs font-bold text-teal-950">Despensa de <strong id="label-mes-atual" class="text-teal-700"></strong></span>
-        <span class="text-[11px] text-teal-800 font-medium">Acompanhamento atual • Próx. compra: <strong id="label-mes-proximo"></strong></span>
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-teal-50 border border-teal-200 rounded-xl px-3.5 py-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-teal-950">Despensa de:</span>
+          <select id="select-active-month-despensa" class="px-2 py-1 bg-white border border-teal-300 rounded-lg text-xs font-bold text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 cursor-pointer"></select>
+        </div>
+        <span class="text-[11px] text-teal-800 font-medium">Próx. compra: <strong id="label-mes-proximo"></strong></span>
       </div>
 
       <div class="grid grid-cols-3 gap-2.5">
@@ -236,12 +239,14 @@
 
     <!-- TELA 3: LISTA DO PRÓXIMO MÊS -->
     <section id="view-lista" class="hidden fade-in space-y-4">
-      <div class="bg-white border border-teal-200 rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-2">
+      <div class="bg-white border border-teal-200 rounded-2xl p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
         <div>
           <p id="compras-banner-titulo" class="text-sm font-bold text-slate-900"></p>
           <p id="compras-banner-sub" class="text-[11px] text-slate-500"></p>
         </div>
-        <span id="compras-badge-mes" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white text-xs font-bold shrink-0"></span>
+        <div class="flex items-center gap-1.5">
+          <select id="select-active-month-compras" class="px-2.5 py-1.5 bg-teal-50 border border-teal-200 rounded-lg text-xs font-bold text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 cursor-pointer"></select>
+        </div>
       </div>
 
       <div class="bg-teal-50 border border-teal-200 rounded-2xl p-4 space-y-3">
@@ -274,11 +279,11 @@
         <div class="flex items-center gap-2">
           <button id="btn-fechar-mes" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
             <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
-            <span>Virar Mês</span>
+            <span id="btn-fechar-mes-label">Fechar Mês</span>
           </button>
-          <button id="btn-finalizar-compra" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white shadow-xs transition flex items-center gap-1.5">
+          <button id="btn-finalizar-compra" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white shadow-xs transition flex items-center gap-1.5" title="Marca os itens comprados no mercado, soma na despensa e lança o gasto do mês">
             <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
-            <span>Repor e Registrar Gasto</span>
+            <span>Confirmar Compra (Repor Estoque)</span>
           </button>
         </div>
       </div>
@@ -405,6 +410,27 @@
     </section>
 
   </main>
+
+  <!-- Modal Opções de Reset (Restaurar Exemplo ou Zerar Tudo) -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 shadow-xl space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Reiniciar Aplicativo</h2>
+        <button id="btn-close-reset" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">Escolha se deseja limpar tudo para começar sua despensa real do zero ou voltar aos itens de demonstração:</p>
+      <div class="space-y-2">
+        <button id="btn-confirm-zerar" type="button" class="w-full py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl transition">
+          Zerar Tudo (Despensa e Gastos Vazios)
+        </button>
+        <button id="btn-confirm-demo" type="button" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-xl transition">
+          Restaurar Dados de Exemplo
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Editar Item (Estoque Ideal / Preço / Categoria sem afetar aprendizado) -->
   <div id="edit-item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1012,13 +1038,42 @@
       }
     }
 
+    function getMonthOptionsList(curYm) {
+      const set = new Set([curYm, getCurrentYearMonth(), getNextYearMonth(curYm)]);
+      const [y, m] = getCurrentYearMonth().split('-').map(Number);
+      for (let offset = -3; offset <= 3; offset++) {
+        const d = new Date(y, m - 1 + offset, 1);
+        set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+      state.history.forEach(h => {
+        if (h.data && h.data.length >= 7) set.add(h.data.slice(0, 7));
+      });
+      return Array.from(set).sort().reverse();
+    }
+
     function updateHeaderAndBadge() {
       const curYm = state.activeMonth || getCurrentYearMonth();
       const nextYm = getNextYearMonth(curYm);
-      const curEl = document.getElementById('label-mes-atual');
       const nextEl = document.getElementById('label-mes-proximo');
-      if (curEl) curEl.textContent = formatMonthLabel(curYm);
       if (nextEl) nextEl.textContent = formatMonthLabel(nextYm);
+
+      const optionsHtml = getMonthOptionsList(curYm)
+        .map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`)
+        .join('');
+      const selDesp = document.getElementById('select-active-month-despensa');
+      const selComp = document.getElementById('select-active-month-compras');
+      if (selDesp) {
+        selDesp.innerHTML = optionsHtml;
+        selDesp.value = curYm;
+      }
+      if (selComp) {
+        selComp.innerHTML = optionsHtml;
+        selComp.value = curYm;
+      }
+      const btnFecharLabel = document.getElementById('btn-fechar-mes-label');
+      if (btnFecharLabel) {
+        btnFecharLabel.textContent = `Fechar ${formatMonthLabel(curYm)} → ${formatMonthLabel(nextYm)}`;
+      }
 
       const casaLabel = cloud.casaId
         ? `${state.nomeCasa || 'Minha Casa'}`
@@ -1154,7 +1209,6 @@
       const nextYm = getNextYearMonth(curYm);
       document.getElementById('compras-banner-titulo').textContent = `Lista de Compras para ${formatMonthLabel(nextYm)}`;
       document.getElementById('compras-banner-sub').textContent = `Baseada no consumo de ${formatMonthLabel(curYm)} e na rotina da família`;
-      document.getElementById('compras-badge-mes').textContent = formatMonthLabel(nextYm);
       document.getElementById('lista-mes-titulo').textContent = `Itens previstos para ${formatMonthLabel(nextYm)}`;
 
       const monthPurchases = state.history.filter(h => (h.data || '').startsWith(curYm));
@@ -1626,7 +1680,45 @@
       showToast(`Estoque ideal ajustado (${weight.toFixed(2)}x) para sua família!`);
     });
 
+    function changeActiveMonth(newYm) {
+      state.activeMonth = newYm;
+      state.historyMonthFilter = newYm;
+      saveState();
+      renderAllCurrent();
+      showToast(`Visualizando mês ${formatMonthLabel(newYm)}`);
+    }
+
+    document.getElementById('select-active-month-despensa').addEventListener('change', (e) => {
+      changeActiveMonth(e.target.value);
+    });
+
+    document.getElementById('select-active-month-compras').addEventListener('change', (e) => {
+      changeActiveMonth(e.target.value);
+    });
+
     document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-reset').addEventListener('click', () => {
+      document.getElementById('reset-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-confirm-zerar').addEventListener('click', () => {
+      state.items = [];
+      state.family = { ...DEFAULT_FAMILY };
+      state.history = [];
+      state.checkedIds = {};
+      state.modoExcecao = false;
+      state.activeMonth = getCurrentYearMonth();
+      state.historyMonthFilter = state.activeMonth;
+      saveState();
+      document.getElementById('reset-modal').classList.add('hidden');
+      renderAllCurrent();
+      showToast('Aplicativo zerado! Comece cadastrando seus itens.');
+    });
+
+    document.getElementById('btn-confirm-demo').addEventListener('click', () => {
       state.items = DEFAULT_ITEMS.map(item => ({ ...item, historico_consumo: [...item.historico_consumo] }));
       state.family = { ...DEFAULT_FAMILY };
       state.history = DEFAULT_HISTORY.map(h => ({ ...h, itens: [...h.itens] }));
@@ -1635,8 +1727,9 @@
       state.activeMonth = getCurrentYearMonth();
       state.historyMonthFilter = state.activeMonth;
       saveState();
+      document.getElementById('reset-modal').classList.add('hidden');
       renderAllCurrent();
-      showToast('Exemplo restaurado');
+      showToast('Dados de exemplo restaurados');
     });
 
     // Cloud Modal Events
