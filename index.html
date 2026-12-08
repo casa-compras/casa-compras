@@ -95,6 +95,11 @@
 
     <!-- TELA 1: MINHA DESPENSA -->
     <section id="view-despensa" class="fade-in space-y-4">
+      <div class="flex items-center justify-between bg-teal-50 border border-teal-200 rounded-xl px-3.5 py-2">
+        <span class="text-xs font-semibold text-teal-900">Mês em andamento: <strong id="label-mes-atual" class="text-teal-700"></strong></span>
+        <span class="text-[11px] text-teal-700 font-medium">Previsão para <strong id="label-mes-proximo"></strong></span>
+      </div>
+
       <div class="grid grid-cols-3 gap-2.5">
         <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
           <p class="text-[11px] font-medium text-slate-500">Itens na Casa</p>
@@ -251,7 +256,10 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p id="lista-resumo" class="text-xs font-semibold text-slate-600"></p>
+        <div>
+          <p id="lista-mes-titulo" class="text-xs font-bold text-teal-800"></p>
+          <p id="lista-resumo" class="text-xs font-semibold text-slate-600"></p>
+        </div>
         <div class="flex items-center gap-2">
           <button id="btn-fechar-mes" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
             <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
@@ -265,6 +273,11 @@
       </div>
 
       <div id="shopping-list" class="space-y-2.5"></div>
+
+      <div id="compras-do-mes-box" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
+        <h3 id="compras-do-mes-titulo" class="text-xs font-bold text-slate-900"></h3>
+        <div id="compras-do-mes-lista" class="space-y-1.5"></div>
+      </div>
     </section>
 
     <!-- TELA 4: HISTÓRICO MENSAL DE CONSUMO E GASTOS -->
@@ -281,7 +294,7 @@
 
       <div class="grid grid-cols-3 gap-2.5">
         <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
-          <p class="text-[11px] font-medium text-slate-500">Gasto no Período</p>
+          <p id="gasto-mes-label" class="text-[11px] font-medium text-slate-500">Gasto no Mês</p>
           <p id="gasto-mes" class="text-base sm:text-xl font-bold text-teal-700 mt-0.5">R$ 0,00</p>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
@@ -295,12 +308,12 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-        <h2 class="text-sm font-bold text-slate-900">Gastos por Categoria</h2>
+        <h2 id="gastos-cat-titulo" class="text-sm font-bold text-slate-900">Gastos por Categoria</h2>
         <div id="gastos-por-ambiente" class="space-y-2.5"></div>
       </div>
 
       <div class="space-y-2.5">
-        <h2 class="text-sm font-bold text-slate-900">Lançamentos e Notas Registradas</h2>
+        <h2 id="historico-lista-titulo" class="text-sm font-bold text-slate-900">Lançamentos do Mês</h2>
         <div id="historico-lista" class="space-y-2.5"></div>
       </div>
     </section>
@@ -573,14 +586,26 @@
       }
     ];
 
+    function getCurrentYearMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getNextYearMonth(ym) {
+      const [y, m] = (ym || getCurrentYearMonth()).split('-').map(Number);
+      const d = new Date(y, m, 1); // m is 1-based, so Date(y, m, 1) is next month
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
     let state = {
       nomeCasa: 'Minha Casa',
+      activeMonth: getCurrentYearMonth(),
       items: [],
       family: { ...DEFAULT_FAMILY },
       history: [],
       activeTab: 'despensa',
       roomFilter: 'Todos',
-      historyMonthFilter: 'TODOS',
+      historyMonthFilter: getCurrentYearMonth(),
       search: '',
       modoExcecao: false,
       checkedIds: {}
@@ -601,6 +626,7 @@
     function getSerializableState(customName) {
       return {
         nomeCasa: customName || state.nomeCasa || 'Minha Casa',
+        activeMonth: state.activeMonth || getCurrentYearMonth(),
         items: state.items,
         family: state.family,
         history: state.history,
@@ -611,6 +637,8 @@
     function applyLoadedState(parsed) {
       if (!parsed || !Array.isArray(parsed.items)) return;
       state.nomeCasa = parsed.nomeCasa || 'Minha Casa';
+      state.activeMonth = parsed.activeMonth || getCurrentYearMonth();
+      state.historyMonthFilter = state.activeMonth;
       state.items = parsed.items.map(i => ({
         ...i,
         base_2_adultos: i.base_2_adultos || i.estoque_ideal || 2,
@@ -971,10 +999,17 @@
     }
 
     function updateHeaderAndBadge() {
+      const curYm = state.activeMonth || getCurrentYearMonth();
+      const nextYm = getNextYearMonth(curYm);
+      const curEl = document.getElementById('label-mes-atual');
+      const nextEl = document.getElementById('label-mes-proximo');
+      if (curEl) curEl.textContent = formatMonthLabel(curYm);
+      if (nextEl) nextEl.textContent = formatMonthLabel(nextYm);
+
       const casaLabel = cloud.casaId
         ? `${state.nomeCasa || 'Minha Casa'}`
         : 'Modo local';
-      document.getElementById('header-family-summary').textContent = `${casaLabel} • ${getFamilySummaryText()}`;
+      document.getElementById('header-family-summary').textContent = `${casaLabel} • ${formatMonthLabel(curYm)} • ${getFamilySummaryText()}`;
       const toBuyCount = state.items.filter(i => getComprarProximoMes(i) > 0).length;
       document.getElementById('badge-lista-count').textContent = toBuyCount;
     }
@@ -1101,27 +1136,51 @@
         `;
       }).join('');
 
+      const curYm = state.activeMonth || getCurrentYearMonth();
+      const nextYm = getNextYearMonth(curYm);
+      document.getElementById('lista-mes-titulo').textContent = `Previsão para ${formatMonthLabel(nextYm)} (baseada em ${formatMonthLabel(curYm)})`;
+
+      const monthPurchases = state.history.filter(h => (h.data || '').startsWith(curYm));
+      document.getElementById('compras-do-mes-titulo').textContent = `Compras já registradas em ${formatMonthLabel(curYm)} (${monthPurchases.length})`;
+      const comprasListaEl = document.getElementById('compras-do-mes-lista');
+      if (monthPurchases.length === 0) {
+        comprasListaEl.innerHTML = `<p class="text-[11px] text-slate-500">Nenhuma compra registrada em ${formatMonthLabel(curYm)} ainda.</p>`;
+      } else {
+        comprasListaEl.innerHTML = monthPurchases.map(h => `
+          <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-100 last:border-0">
+            <span class="text-slate-700 truncate pr-2">${escapeHtml(h.data)} • ${escapeHtml(h.origem || 'Compra')}</span>
+            <strong class="text-teal-700 shrink-0">${formatBRL(h.total)}</strong>
+          </div>
+        `).join('');
+      }
+
       updateHeaderAndBadge();
     }
 
     function renderHistory() {
       const selectEl = document.getElementById('select-mes-historico');
-      const monthsSet = new Set();
+      const curYm = state.activeMonth || getCurrentYearMonth();
+      const monthsSet = new Set([curYm]);
       state.history.forEach(h => {
         if (h.data && h.data.length >= 7) {
           monthsSet.add(h.data.slice(0, 7));
         }
       });
       const months = Array.from(monthsSet).sort().reverse();
-      const currentSelection = state.historyMonthFilter;
-      selectEl.innerHTML = '<option value="TODOS">Todos os meses</option>' +
-        months.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`).join('');
+      const currentSelection = state.historyMonthFilter || curYm;
+      selectEl.innerHTML = months.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}${ym === curYm ? ' (Atual)' : ''}</option>`).join('') +
+        '<option value="TODOS">Todos os meses (Acumulado)</option>';
       if (currentSelection === 'TODOS' || months.includes(currentSelection)) {
         selectEl.value = currentSelection;
       } else {
-        state.historyMonthFilter = 'TODOS';
-        selectEl.value = 'TODOS';
+        state.historyMonthFilter = curYm;
+        selectEl.value = curYm;
       }
+
+      const periodLabel = state.historyMonthFilter === 'TODOS' ? 'Acumulado' : formatMonthLabel(state.historyMonthFilter);
+      document.getElementById('gasto-mes-label').textContent = `Gasto (${periodLabel})`;
+      document.getElementById('gastos-cat-titulo').textContent = `Gastos por Categoria — ${periodLabel}`;
+      document.getElementById('historico-lista-titulo').textContent = `Lançamentos de ${periodLabel}`;
 
       const filteredHistory = state.historyMonthFilter === 'TODOS'
         ? state.history
@@ -1387,7 +1446,9 @@
       });
 
       if (boughtItems.length > 0) {
-        const today = new Date().toISOString().slice(0, 10);
+        const realToday = new Date().toISOString().slice(0, 10);
+        const curYm = state.activeMonth || getCurrentYearMonth();
+        const today = realToday.startsWith(curYm) ? realToday : `${curYm}-01`;
         state.history.unshift({
           id: String(Date.now()),
           data: today,
@@ -1470,7 +1531,9 @@
       });
 
       if (boughtItems.length > 0) {
-        const today = new Date().toISOString().slice(0, 10);
+        const realToday = new Date().toISOString().slice(0, 10);
+        const curYm = state.activeMonth || getCurrentYearMonth();
+        const today = realToday.startsWith(curYm) ? realToday : `${curYm}-01`;
         state.history.unshift({
           id: String(Date.now()),
           data: today,
@@ -1496,6 +1559,8 @@
         }
         item.consumido_no_mes = 0;
       });
+      state.activeMonth = getNextYearMonth(state.activeMonth || getCurrentYearMonth());
+      state.historyMonthFilter = state.activeMonth;
       state.checkedIds = {};
       saveState();
       renderShoppingList();
@@ -1537,7 +1602,8 @@
       state.history = DEFAULT_HISTORY.map(h => ({ ...h, itens: [...h.itens] }));
       state.checkedIds = {};
       state.modoExcecao = false;
-      state.historyMonthFilter = 'TODOS';
+      state.activeMonth = getCurrentYearMonth();
+      state.historyMonthFilter = state.activeMonth;
       saveState();
       renderAllCurrent();
       showToast('Exemplo restaurado');
