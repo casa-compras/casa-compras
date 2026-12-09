@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.11</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.12</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -411,6 +411,23 @@
 
   </main>
 
+  <!-- Modal Confirmar Fechamento de Mês -->
+  <div id="close-month-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 shadow-xl space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Fechar Mês</h2>
+        <button id="btn-cancel-close-month-x" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="close-month-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-cancel-close-month" type="button" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-xl transition">Cancelar</button>
+        <button id="btn-confirm-close-month" type="button" class="py-2.5 px-3 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-xl transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Opções de Reset (Restaurar Exemplo ou Zerar Tudo) -->
   <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 shadow-xl space-y-4 fade-in">
@@ -576,10 +593,13 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 flex items-center gap-2">
-    <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400"></i>
-    <span id="toast-msg">Ação realizada</span>
+  <!-- Toast Notification with Undo -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 flex items-center gap-2.5 max-w-[92vw]">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400 shrink-0"></i>
+    <span id="toast-msg" class="truncate">Ação realizada</span>
+    <button id="btn-toast-undo" type="button" class="hidden px-2.5 py-1 rounded-full bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold shrink-0 transition">
+      Desfazer
+    </button>
   </div>
 
   <script>
@@ -945,18 +965,41 @@
       return Math.round(sum / item.historico_consumo.length);
     }
 
+    let undoSnapshot = null;
+    function captureUndoSnapshot() {
+      undoSnapshot = JSON.parse(JSON.stringify(getSerializableState()));
+    }
+
+    function restoreUndoSnapshot() {
+      if (!undoSnapshot) return;
+      applyLoadedState(undoSnapshot);
+      undoSnapshot = null;
+      saveState();
+      renderAllCurrent();
+      showToast('Ação desfeita! Estado anterior restaurado.');
+    }
+
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, allowUndo) {
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toast-msg');
+      const undoBtn = document.getElementById('btn-toast-undo');
       toastMsg.textContent = msg;
+      if (allowUndo && undoSnapshot) {
+        undoBtn.classList.remove('hidden');
+        toast.classList.remove('pointer-events-none');
+      } else {
+        undoBtn.classList.add('hidden');
+        toast.classList.add('pointer-events-none');
+      }
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 2600);
+        toast.classList.add('pointer-events-none');
+      }, allowUndo ? 6500 : 2600);
     }
 
     function getStatusInfo(item) {
@@ -1409,11 +1452,12 @@
         document.getElementById('edit-item-ambiente').value = item.ambiente || 'Cozinha';
         document.getElementById('edit-item-modal').classList.remove('hidden');
       } else if (action === 'delete') {
+        captureUndoSnapshot();
         state.items = state.items.filter(i => i.id !== id);
         delete state.checkedIds[id];
         saveState();
         renderPantry();
-        showToast(`${item.nome} removido`);
+        showToast(`${item.nome} removido`, true);
       }
     });
 
@@ -1597,6 +1641,7 @@
         showToast('Marque os itens comprados primeiro');
         return;
       }
+      captureUndoSnapshot();
       const boughtItems = [];
       let totalCompra = 0;
 
@@ -1629,10 +1674,29 @@
 
       saveState();
       renderShoppingList();
-      showToast(`${boughtItems.length} item(ns) repostos! Gasto: ${formatBRL(totalCompra)}`);
+      showToast(`${boughtItems.length} item(ns) repostos! Gasto: ${formatBRL(totalCompra)}`, true);
     });
 
+    document.getElementById('btn-toast-undo').addEventListener('click', restoreUndoSnapshot);
+
     document.getElementById('btn-fechar-mes').addEventListener('click', () => {
+      const curYm = state.activeMonth || getCurrentYearMonth();
+      const nextYm = getNextYearMonth(curYm);
+      document.getElementById('close-month-desc').textContent = state.modoExcecao
+        ? `Deseja fechar ${formatMonthLabel(curYm)} e iniciar ${formatMonthLabel(nextYm)}? (Modo Exceção ativo: a média da família não será alterada).`
+        : `Deseja fechar ${formatMonthLabel(curYm)} e iniciar ${formatMonthLabel(nextYm)}? O consumo deste mês será salvo na média da família e os contadores mensais serão zerados.`;
+      document.getElementById('close-month-modal').classList.remove('hidden');
+    });
+
+    function hideCloseMonthModal() {
+      document.getElementById('close-month-modal').classList.add('hidden');
+    }
+
+    document.getElementById('btn-cancel-close-month').addEventListener('click', hideCloseMonthModal);
+    document.getElementById('btn-cancel-close-month-x').addEventListener('click', hideCloseMonthModal);
+
+    document.getElementById('btn-confirm-close-month').addEventListener('click', () => {
+      captureUndoSnapshot();
       state.items.forEach(item => {
         if (!Array.isArray(item.historico_consumo)) item.historico_consumo = [];
         if (!state.modoExcecao && item.consumido_no_mes > 0) {
@@ -1647,10 +1711,11 @@
       state.historyMonthFilter = state.activeMonth;
       state.checkedIds = {};
       saveState();
-      renderShoppingList();
+      hideCloseMonthModal();
+      renderAllCurrent();
       showToast(state.modoExcecao
-        ? 'Mês virado sem alterar a média (Modo Exceção ativo)'
-        : 'Mês virado! Consumo salvo na média da família.');
+        ? 'Mês fechado sem alterar a média!'
+        : 'Mês fechado e salvo na média!', true);
     });
 
     document.getElementById('family-counters').addEventListener('click', (e) => {
@@ -1705,6 +1770,7 @@
     });
 
     document.getElementById('btn-confirm-zerar').addEventListener('click', () => {
+      captureUndoSnapshot();
       state.items = [];
       state.family = { ...DEFAULT_FAMILY };
       state.history = [];
@@ -1715,10 +1781,11 @@
       saveState();
       document.getElementById('reset-modal').classList.add('hidden');
       renderAllCurrent();
-      showToast('Aplicativo zerado! Comece cadastrando seus itens.');
+      showToast('Aplicativo zerado!', true);
     });
 
     document.getElementById('btn-confirm-demo').addEventListener('click', () => {
+      captureUndoSnapshot();
       state.items = DEFAULT_ITEMS.map(item => ({ ...item, historico_consumo: [...item.historico_consumo] }));
       state.family = { ...DEFAULT_FAMILY };
       state.history = DEFAULT_HISTORY.map(h => ({ ...h, itens: [...h.itens] }));
@@ -1729,7 +1796,7 @@
       saveState();
       document.getElementById('reset-modal').classList.add('hidden');
       renderAllCurrent();
-      showToast('Dados de exemplo restaurados');
+      showToast('Dados de exemplo restaurados', true);
     });
 
     // Cloud Modal Events
