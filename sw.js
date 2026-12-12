@@ -1,4 +1,4 @@
-const CACHE_NAME = 'casa-compras-v14';
+const CACHE_NAME = 'casa-compras-v15';
 const ASSETS = [
   './',
   './index.html',
