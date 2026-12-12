@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.16</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.17</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -458,6 +458,50 @@
   </main>
 
   <!-- Modal Confirmar Fechamento de Mês -->
+  <div id="duplicate-item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Produto parecido já cadastrado</h3>
+            <p class="text-[11px] text-slate-500">Confira o item abaixo antes de salvar</p>
+          </div>
+        </div>
+        <button id="btn-dup-cancel-x" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Item que você está inserindo</p>
+        <p id="dup-new-name" class="text-sm font-bold text-slate-900"></p>
+        <p id="dup-new-meta" class="text-xs text-slate-600"></p>
+      </div>
+
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-teal-800">Já cadastrado na Despensa (selecione para somar):</p>
+        <div id="dup-existing-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <label id="dup-alias-wrap" class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+        <input id="dup-save-alias" type="checkbox" checked class="w-4 h-4 rounded accent-teal-700" />
+        <span>Lembrar este nome nas próximas notas fiscais</span>
+      </label>
+
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button id="btn-dup-merge" type="button" class="flex-1 py-2.5 px-3 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-xl transition">
+          Somar ao Cadastrado
+        </button>
+        <button id="btn-dup-separate" type="button" class="flex-1 py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
+          Cadastrar Separado
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="close-month-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 shadow-xl space-y-4 fade-in">
       <div class="flex items-center justify-between">
@@ -1726,43 +1770,91 @@
       return parsed;
     }
 
-    function importReceiptItems(items, origemLabel) {
-      if (!Array.isArray(items) || items.length === 0) return false;
-      captureUndoSnapshot('Lançamento da nota desfeito!');
-      const boughtItems = [];
-      let totalCompra = 0;
+    function normalizeProductName(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
 
-      items.forEach(it => {
-        const nome = cleanProductName(it.nome);
-        if (!nome) return;
-        const qtd = Math.max(1, Math.round(Number(it.qtd) || 1));
-        const preco = Math.max(0, Number(it.preco) || 0);
-
-        let existing = state.items.find(i => i.nome.toLowerCase() === nome.toLowerCase());
-        if (existing) {
-          existing.quantidade_atual += qtd;
-          if (preco > 0) existing.preco_unitario = preco;
-        } else {
-          existing = {
-            id: String(Date.now() + Math.random()),
-            nome,
-            ambiente: inferAmbiente(nome),
-            quantidade_atual: qtd,
-            consumido_no_mes: 0,
-            estoque_ideal: Math.max(1, qtd),
-            base_2_adultos: Math.max(1, Math.round(qtd / getFamilyWeight())),
-            preco_unitario: preco,
-            historico_consumo: []
-          };
-          state.items.unshift(existing);
+    function findExactNormalizedItem(nome) {
+      const target = normalizeProductName(nome);
+      if (!target) return null;
+      return state.items.find(i => {
+        if (normalizeProductName(i.nome) === target) return true;
+        if (Array.isArray(i.apelidos)) {
+          return i.apelidos.some(a => normalizeProductName(a) === target);
         }
-        const subtotal = qtd * preco;
-        totalCompra += subtotal;
-        boughtItems.push({ nome: existing.nome, ambiente: existing.ambiente, qtd, preco_pago: preco, subtotal });
+        return false;
+      }) || null;
+    }
+
+    function findSimilarItems(nome) {
+      const stopWords = new Set(['com', 'sem', 'tipo', 'para', 'pct', 'und', 'uni', 'litro', 'litros', 'gramas', 'caixa', 'fardo', 'saco', 'lata', 'garrafa', 'tradicional']);
+      const tokens = normalizeProductName(nome)
+        .split(' ')
+        .filter(t => t.length >= 3 && !stopWords.has(t) && !/^\d+$/.test(t));
+      if (tokens.length === 0) return [];
+
+      const scored = [];
+      state.items.forEach(item => {
+        const itemNorm = normalizeProductName(item.nome);
+        const itemTokens = itemNorm.split(' ').filter(t => t.length >= 3 && !stopWords.has(t) && !/^\d+$/.test(t));
+        if (itemTokens.length === 0) return;
+
+        let matches = 0;
+        tokens.forEach(t => {
+          if (itemTokens.some(it => it === t || (t.length >= 4 && it.startsWith(t)) || (it.length >= 4 && t.startsWith(it)))) {
+            matches += 1;
+          }
+        });
+
+        const firstMatch = tokens[0] && itemTokens[0] && (tokens[0] === itemTokens[0] || (tokens[0].length >= 4 && itemTokens[0].startsWith(tokens[0])));
+        if (matches > 0 && (firstMatch || matches >= 2 || (tokens.length === 1 && matches === 1))) {
+          scored.push({ item, score: matches + (firstMatch ? 1 : 0) });
+        }
       });
 
-      if (boughtItems.length === 0) return false;
+      return scored
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
+        .map(s => s.item);
+    }
 
+    let dupModalState = null;
+
+    function openDuplicateModal({ newItem, candidates, showAliasOption, onResolve, onCancel }) {
+      dupModalState = { newItem, candidates, selectedId: candidates[0]?.id || null, onResolve, onCancel };
+      document.getElementById('dup-new-name').textContent = newItem.nome;
+      document.getElementById('dup-new-meta').textContent = `Qtd: ${newItem.qtd} • Preço: ${formatBRL(newItem.preco || 0)} • Categoria: ${newItem.ambiente}`;
+      document.getElementById('dup-alias-wrap').classList.toggle('hidden', !showAliasOption);
+      document.getElementById('dup-save-alias').checked = Boolean(showAliasOption);
+
+      const listEl = document.getElementById('dup-existing-list');
+      listEl.innerHTML = candidates.map((c, idx) => `
+        <label class="flex items-start gap-2.5 p-2.5 rounded-xl border ${idx === 0 ? 'border-teal-600 bg-teal-50/70' : 'border-slate-200 bg-white'} cursor-pointer transition">
+          <input type="radio" name="dup-existing-choice" value="${escapeHtml(c.id)}" ${idx === 0 ? 'checked' : ''} class="mt-0.5 accent-teal-700" />
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-slate-900">${escapeHtml(c.nome)}</p>
+            <p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(c.ambiente)} • Estoque atual: <strong>${c.quantidade_atual}</strong> • Ideal: ${c.estoque_ideal} • Preço: ${formatBRL(c.preco_unitario || 0)}</p>
+          </div>
+        </label>
+      `).join('');
+
+      document.getElementById('duplicate-item-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeDuplicateModal() {
+      document.getElementById('duplicate-item-modal').classList.add('hidden');
+      dupModalState = null;
+    }
+
+    function finalizeReceiptImport(boughtItems, totalCompra, origemLabel) {
+      if (boughtItems.length === 0) return;
       const realToday = new Date().toISOString().slice(0, 10);
       const curYm = state.activeMonth || getCurrentYearMonth();
       const today = realToday.startsWith(curYm) ? realToday : `${curYm}-01`;
@@ -1777,6 +1869,110 @@
       document.getElementById('input-cupom-texto').value = '';
       showToast(`${boughtItems.length} item(ns) lançados automaticamente! Total: ${formatBRL(totalCompra)}`, true);
       switchTab('despensa');
+    }
+
+    function applyItemToState(targetItem, newItem, saveAlias) {
+      if (targetItem) {
+        targetItem.quantidade_atual += newItem.qtd;
+        if (newItem.preco > 0) targetItem.preco_unitario = newItem.preco;
+        if (saveAlias && normalizeProductName(targetItem.nome) !== normalizeProductName(newItem.nome)) {
+          if (!Array.isArray(targetItem.apelidos)) targetItem.apelidos = [];
+          if (!targetItem.apelidos.some(a => normalizeProductName(a) === normalizeProductName(newItem.nome))) {
+            targetItem.apelidos.push(newItem.nome);
+          }
+        }
+        return targetItem;
+      }
+      const created = {
+        id: String(Date.now() + Math.random()),
+        nome: newItem.nome,
+        ambiente: newItem.ambiente || inferAmbiente(newItem.nome),
+        quantidade_atual: newItem.qtd,
+        consumido_no_mes: 0,
+        estoque_ideal: Math.max(1, newItem.ideal || newItem.qtd),
+        base_2_adultos: Math.max(1, Math.round((newItem.ideal || newItem.qtd) / getFamilyWeight())),
+        preco_unitario: newItem.preco,
+        historico_consumo: [],
+        apelidos: []
+      };
+      state.items.unshift(created);
+      return created;
+    }
+
+    function importReceiptItems(items, origemLabel) {
+      if (!Array.isArray(items) || items.length === 0) return false;
+      captureUndoSnapshot('Lançamento da nota desfeito!');
+      const boughtItems = [];
+      let totalCompra = 0;
+      const pendingQueue = [];
+
+      items.forEach(it => {
+        const nome = cleanProductName(it.nome);
+        if (!nome) return;
+        const qtd = Math.max(1, Math.round(Number(it.qtd) || 1));
+        const preco = Math.max(0, Number(it.preco) || 0);
+        const ambiente = inferAmbiente(nome);
+        const newItem = { nome, qtd, preco, ambiente };
+
+        const exact = findExactNormalizedItem(nome);
+        if (exact) {
+          applyItemToState(exact, newItem, false);
+          const subtotal = qtd * preco;
+          totalCompra += subtotal;
+          boughtItems.push({ nome: exact.nome, ambiente: exact.ambiente, qtd, preco_pago: preco, subtotal });
+          return;
+        }
+
+        const similars = findSimilarItems(nome);
+        if (similars.length > 0) {
+          pendingQueue.push({ newItem, similars });
+          return;
+        }
+
+        const created = applyItemToState(null, newItem, false);
+        const subtotal = qtd * preco;
+        totalCompra += subtotal;
+        boughtItems.push({ nome: created.nome, ambiente: created.ambiente, qtd, preco_pago: preco, subtotal });
+      });
+
+      function processNextPending() {
+        if (pendingQueue.length === 0) {
+          finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
+          return;
+        }
+        const current = pendingQueue.shift();
+        openDuplicateModal({
+          newItem: current.newItem,
+          candidates: current.similars,
+          showAliasOption: true,
+          onResolve: (selectedItem, saveAlias) => {
+            const finalItem = applyItemToState(selectedItem, current.newItem, saveAlias);
+            const subtotal = current.newItem.qtd * current.newItem.preco;
+            totalCompra += subtotal;
+            boughtItems.push({
+              nome: finalItem.nome,
+              ambiente: finalItem.ambiente,
+              qtd: current.newItem.qtd,
+              preco_pago: current.newItem.preco,
+              subtotal
+            });
+            processNextPending();
+          },
+          onCancel: () => {
+            // Se cancelar no meio da fila, finaliza o que já foi confirmado ou desfaz tudo se nada foi lançado
+            if (boughtItems.length > 0) {
+              finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
+            }
+          }
+        });
+      }
+
+      if (pendingQueue.length === 0) {
+        if (boughtItems.length === 0) return false;
+        finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
+      } else {
+        processNextPending();
+      }
       return true;
     }
 
@@ -1913,6 +2109,47 @@
       importReceiptItems(parsed, 'Importação de Nota/Cupom');
     });
 
+    function finishManualAdd(targetItem, newItem) {
+      captureUndoSnapshot();
+      const finalItem = applyItemToState(targetItem, newItem, false);
+      saveState();
+      document.getElementById('add-item-form').reset();
+      document.getElementById('input-qtd').value = 2;
+      document.getElementById('input-preco').value = '0.00';
+      showToast(targetItem
+        ? `Quantidade somada em "${finalItem.nome}"!`
+        : `${finalItem.nome} adicionado à despensa!`, true);
+      switchTab('despensa');
+    }
+
+    document.getElementById('dup-existing-list').addEventListener('change', (e) => {
+      if (dupModalState && e.target.name === 'dup-existing-choice') {
+        dupModalState.selectedId = e.target.value;
+      }
+    });
+
+    document.getElementById('btn-dup-merge').addEventListener('click', () => {
+      if (!dupModalState) return;
+      const chosen = dupModalState.candidates.find(c => String(c.id) === String(dupModalState.selectedId)) || dupModalState.candidates[0];
+      const saveAlias = document.getElementById('dup-save-alias').checked;
+      const cb = dupModalState.onResolve;
+      closeDuplicateModal();
+      if (cb) cb(chosen, saveAlias);
+    });
+
+    document.getElementById('btn-dup-separate').addEventListener('click', () => {
+      if (!dupModalState) return;
+      const cb = dupModalState.onResolve;
+      closeDuplicateModal();
+      if (cb) cb(null, false);
+    });
+
+    document.getElementById('btn-dup-cancel-x').addEventListener('click', () => {
+      const cb = dupModalState?.onCancel;
+      closeDuplicateModal();
+      if (cb) cb();
+    });
+
     document.getElementById('add-item-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const nome = document.getElementById('input-nome').value.trim();
@@ -1923,25 +2160,22 @@
 
       if (!nome) return;
 
-      const weight = getFamilyWeight();
-      state.items.unshift({
-        id: String(Date.now()),
-        nome,
-        ambiente,
-        quantidade_atual: qtd,
-        consumido_no_mes: 0,
-        estoque_ideal: ideal,
-        base_2_adultos: Math.max(1, Math.round(ideal / weight)),
-        preco_unitario: preco,
-        historico_consumo: []
-      });
+      const newItem = { nome, ambiente, preco, qtd, ideal };
+      const exact = findExactNormalizedItem(nome);
+      const similars = exact ? [exact] : findSimilarItems(nome);
 
-      saveState();
-      document.getElementById('add-item-form').reset();
-      document.getElementById('input-qtd').value = 2;
-      document.getElementById('input-preco').value = '0.00';
-      showToast(`${nome} adicionado à despensa!`);
-      switchTab('despensa');
+      if (similars.length > 0) {
+        openDuplicateModal({
+          newItem,
+          candidates: similars,
+          showAliasOption: false,
+          onResolve: (selectedItem) => finishManualAdd(selectedItem, newItem),
+          onCancel: () => {}
+        });
+        return;
+      }
+
+      finishManualAdd(null, newItem);
     });
 
     document.getElementById('toggle-excecao').addEventListener('change', (e) => {
