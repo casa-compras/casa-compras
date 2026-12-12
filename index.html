@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.15</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.16</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -130,6 +130,7 @@
           <span class="text-xs font-bold text-teal-950">Despensa de:</span>
           <select id="select-active-month-despensa" class="px-2 py-1 bg-white border border-teal-300 rounded-lg text-xs font-bold text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 cursor-pointer"></select>
         </div>
+        <span class="text-[11px] text-teal-800 font-medium">Hoje: <strong id="label-hoje-despensa"></strong></span>
         <span class="text-[11px] text-teal-800 font-medium">Próx. compra: <strong id="label-mes-proximo"></strong></span>
       </div>
 
@@ -1211,10 +1212,10 @@
         btnFecharLabel.textContent = `Fechar ${formatMonthLabel(curYm)} → ${formatMonthLabel(nextYm)}`;
       }
 
-      const casaLabel = cloud.casaId
-        ? `${state.nomeCasa || 'Minha Casa'}`
-        : 'Modo local';
-      document.getElementById('header-family-summary').textContent = `${casaLabel} • Hoje: ${getTodayFormatted()} • Mês: ${formatMonthLabel(curYm)} • ${getFamilySummaryText()}`;
+      const famPrefix = cloud.casaId ? '' : 'Modo local • ';
+      document.getElementById('header-family-summary').textContent = `${famPrefix}${getFamilySummaryText()}`;
+      const hojeDespEl = document.getElementById('label-hoje-despensa');
+      if (hojeDespEl) hojeDespEl.textContent = getTodayFormatted();
       renderMonthTurnBanner();
       const toBuyCount = state.items.filter(i => getComprarProximoMes(i) > 0).length;
       document.getElementById('badge-lista-count').textContent = toBuyCount;
