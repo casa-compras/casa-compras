@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.14</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.15</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -1452,7 +1452,12 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-slate-900">${escapeHtml(h.origem || 'Compra')}</span>
-              <span class="text-sm font-bold text-teal-700">${formatBRL(h.total)}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-teal-700">${formatBRL(h.total)}</span>
+                <button data-del-history="${escapeHtml(h.id)}" type="button" title="Excluir lançamento" class="p-1 text-slate-400 hover:text-red-600 rounded-lg transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
             <p class="text-[11px] text-slate-400">${escapeHtml(h.data)}</p>
             <p class="text-xs text-slate-600 leading-relaxed">${resumoItens}</p>
@@ -1484,6 +1489,17 @@
     document.getElementById('tab-lista').addEventListener('click', () => switchTab('lista'));
     document.getElementById('tab-historico').addEventListener('click', () => switchTab('historico'));
     document.getElementById('tab-familia').addEventListener('click', () => switchTab('familia'));
+
+    document.getElementById('historico-lista').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-del-history]');
+      if (!btn) return;
+      const id = btn.dataset.delHistory;
+      captureUndoSnapshot();
+      state.history = state.history.filter(h => String(h.id) !== String(id));
+      saveState();
+      renderHistorico();
+      showToast('Lançamento excluído!', true);
+    });
 
     document.getElementById('select-mes-historico').addEventListener('change', (e) => {
       state.historyMonthFilter = e.target.value;
@@ -1563,7 +1579,7 @@
       if (/(detergente|sabão|sabao|amaciante|água sanitária|agua sanitaria|desinfetante|esponja|alvejante|limpa |multiuso|cera |lustra|saco de lixo|pano |vassoura|rodo|álcool|alcool)/.test(n)) {
         return 'Limpeza';
       }
-      if (/(arroz|feijão|feijao|leite|café|cafe|açúcar|acucar|óleo|oleo|azeite|macarrão|macarrao|farinha|sal |carne|frango|bife|peixe|ovo|queijo|presunto|pão|pao|manteiga|margarina|iogurte|biscoito|bolacha|molho|extrato|tomate|cebola|alho|batata|banana|maçã|maca|refrigerante|suco|água mineral|agua mineral|tempero|achocolatado|aveia|fubá|fuba)/.test(n)) {
+      if (/(arroz|feijão|feijao|leite|café|cafe|açúcar|acucar|óleo|oleo|azeite|macarrão|macarrao|farinha|sal |carne|frango|bife|peixe|ovo|queijo|presunto|pão|pao|bolo|bala|bombom|chocolate|doce|sorvete|torrada|salgadinho|pipoca|requeij|creme de leite|condensado|manteiga|margarina|iogurte|biscoito|bolacha|molho|extrato|tomate|cebola|alho|batata|banana|maçã|maca|refrigerante|suco|chá|cha|água mineral|agua mineral|tempero|achocolatado|aveia|fubá|fuba|vinagre|maionese|ketchup|mostarda)/.test(n)) {
         return 'Cozinha';
       }
       return 'Outros';
@@ -1628,18 +1644,25 @@
             const nome = cleanProductName(cols[0]);
             const nums = cols.slice(1).map(c => parsePtBrNumber(c)).filter(n => n > 0);
             if (nome && !isNoiseLine(nome) && nums.length >= 1) {
+              const vlTotal = nums[nums.length - 1];
               let rawQtd = 1;
-              let preco = nums[nums.length - 1];
+              let preco = vlTotal;
               if (nums.length >= 3) {
                 rawQtd = nums[nums.length - 3];
-                preco = nums[nums.length - 2];
+                const vlUnit = nums[nums.length - 2];
+                if (rawQtd > 0 && rawQtd < 1) {
+                  preco = vlTotal;
+                } else if (Math.abs(rawQtd * vlUnit - vlTotal) <= 0.05) {
+                  preco = vlUnit;
+                } else if (vlTotal > 0) {
+                  preco = Number((vlTotal / Math.max(1, Math.round(rawQtd))).toFixed(2));
+                }
               } else if (nums.length === 2) {
                 rawQtd = nums[0];
-                preco = nums[1];
+                preco = rawQtd > 0 && rawQtd < 1 ? vlTotal : Number((vlTotal / Math.max(1, Math.round(rawQtd))).toFixed(2));
               }
               const qtd = Math.max(1, Math.round(rawQtd));
-              const unitPrice = rawQtd > 0 && rawQtd < 1 ? Number((rawQtd * preco).toFixed(2)) : preco;
-              parsed.push({ nome, qtd, preco: unitPrice });
+              parsed.push({ nome, qtd, preco });
               continue;
             }
           }
@@ -1824,10 +1847,10 @@
       btnStart.classList.add('hidden');
       btnStop.classList.remove('hidden');
 
-      qrScanner = new Html5Qrcode('qr-reader');
+      qrScanner = new Html5Qrcode('qr-reader', { experimentalFeatures: { useBarCodeDetectorIfSupported: true }, verbose: false });
       qrScanner.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 230, height: 230 } },
+        { fps: 15, qrbox: (w, h) => { const s = Math.min(280, Math.floor(Math.min(w, h) * 0.8)); return { width: s, height: s }; } },
         (decodedText) => {
           stopQrScanner();
           handleScannedQr(decodedText);
