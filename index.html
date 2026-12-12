@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.12</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.14</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -95,6 +95,33 @@
 
   <!-- Main Content -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-24">
+    <div id="month-turn-banner" class="hidden mb-4 bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-xs space-y-2.5 fade-in">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <p id="month-turn-title" class="text-xs sm:text-sm font-bold text-amber-950">Virou o mês!</p>
+            <p id="month-turn-desc" class="text-xs text-amber-900 mt-0.5 leading-relaxed"></p>
+          </div>
+        </div>
+        <button id="btn-dismiss-month-turn" type="button" class="text-amber-700 hover:text-amber-950 p-1" title="Fechar aviso">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-2 pl-0 sm:pl-10">
+        <button id="btn-banner-close-prev" type="button" class="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-xl transition">
+          Fechar mês anterior
+        </button>
+        <button id="btn-banner-review-stock" type="button" class="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold rounded-xl transition">
+          Revisar Despensa
+        </button>
+        <button id="btn-banner-view-prev" type="button" class="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold rounded-xl transition">
+          Consultar mês anterior
+        </button>
+      </div>
+    </div>
 
     <!-- TELA 1: MINHA DESPENSA -->
     <section id="view-despensa" class="fade-in space-y-4">
@@ -147,7 +174,7 @@
             <span>Ler Nota Fiscal (QR Code / Cupom)</span>
           </h2>
           <p class="text-xs text-slate-500 mt-0.5">
-            Escaneie o QR Code da NFC-e para buscar os itens automaticamente via Supabase ou cole os itens abaixo.
+            Escaneie o QR Code da NFC-e para reconhecer e lançar automaticamente, ou cole o texto copiado da página da SEFAZ.
           </p>
         </div>
 
@@ -166,6 +193,18 @@
           </button>
         </div>
 
+        <label class="flex items-center gap-2 text-xs text-slate-700 select-none cursor-pointer">
+          <input id="chk-auto-import-qr" type="checkbox" checked class="w-4 h-4 rounded accent-teal-700" />
+          <span>Lançar itens e gastos automaticamente assim que o QR Code for reconhecido</span>
+        </label>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="input-nfce-url" type="url" placeholder="Ou cole aqui o link (URL) da nota fiscal da SEFAZ..." class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          <button id="btn-fetch-nfce-url" type="button" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition shrink-0">
+            Buscar Link na SEFAZ
+          </button>
+        </div>
+
         <div id="qr-reader-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-950 p-2">
           <div id="qr-reader" class="w-full"></div>
           <p class="text-[11px] text-slate-300 text-center mt-2">Aponte a câmera para o QR Code impresso no final da nota fiscal.</p>
@@ -173,6 +212,7 @@
 
         <div id="qr-result-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2">
           <p id="qr-result-title" class="text-xs font-bold text-amber-900">QR Code lido!</p>
+          <p id="qr-result-hint" class="hidden text-[11px] text-amber-900 leading-relaxed"></p>
           <p id="qr-result-text" class="text-[11px] text-amber-800 break-all"></p>
           <a id="qr-open-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:underline">
             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
@@ -181,10 +221,15 @@
         </div>
 
         <div class="pt-2 border-t border-slate-100 space-y-2">
-          <label for="input-cupom-texto" class="block text-xs font-semibold text-slate-700">Itens da Nota (1 por linha: Produto ; Qtd ; Preço)</label>
-          <textarea id="input-cupom-texto" rows="4" placeholder="Ex:&#10;Arroz Tipo 1 (5kg) ; 2 ; 27.90&#10;Leite Integral (1L) ; 6 ; 5.49" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label for="input-cupom-texto" class="block text-xs font-semibold text-slate-700">Colar texto da página da SEFAZ ou lista (Produto ; Qtd ; Preço)</label>
+            <button id="btn-colar-cupom" type="button" class="px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-semibold rounded-lg transition">
+              Colar da Área de Transferência
+            </button>
+          </div>
+          <textarea id="input-cupom-texto" rows="4" placeholder="Você pode copiar tudo da página da SEFAZ que abriu e colar aqui, ou digitar 1 por linha:&#10;Arroz Tipo 1 (5kg) ; 2 ; 27.90&#10;Leite Integral (1L) ; 6 ; 5.49" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
           <button id="btn-importar-texto" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
-            Importar Itens na Despensa e Registrar Gasto
+            Reconhecer e Importar na Despensa e Gastos
           </button>
         </div>
       </div>
@@ -651,6 +696,14 @@
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     }
 
+    function getTodayFormatted() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
     function getNextYearMonth(ym) {
       const [y, m] = (ym || getCurrentYearMonth()).split('-').map(Number);
       const d = new Date(y, m, 1); // m is 1-based, so Date(y, m, 1) is next month
@@ -668,7 +721,10 @@
       historyMonthFilter: getCurrentYearMonth(),
       search: '',
       modoExcecao: false,
-      checkedIds: {}
+      checkedIds: {},
+      closedMonths: [],
+      lastStockUpdate: null,
+      pendingMonthTurn: null
     };
 
     let cloud = {
@@ -690,15 +746,22 @@
         items: state.items,
         family: state.family,
         history: state.history,
-        modoExcecao: state.modoExcecao
+        modoExcecao: state.modoExcecao,
+        closedMonths: state.closedMonths || [],
+        lastStockUpdate: state.lastStockUpdate || null
       };
     }
 
     function applyLoadedState(parsed) {
       if (!parsed || !Array.isArray(parsed.items)) return;
+      const realYm = getCurrentYearMonth();
+      const savedYm = parsed.activeMonth || realYm;
       state.nomeCasa = parsed.nomeCasa || 'Minha Casa';
-      state.activeMonth = parsed.activeMonth || getCurrentYearMonth();
-      state.historyMonthFilter = state.activeMonth;
+      state.closedMonths = Array.isArray(parsed.closedMonths) ? parsed.closedMonths : [];
+      state.lastStockUpdate = parsed.lastStockUpdate || null;
+      // Sempre abrir no mês atual do calendário
+      state.activeMonth = realYm;
+      state.historyMonthFilter = realYm;
       state.items = parsed.items.map(i => ({
         ...i,
         base_2_adultos: i.base_2_adultos || i.estoque_ideal || 2,
@@ -708,6 +771,15 @@
       state.modoExcecao = Boolean(parsed.modoExcecao);
       if (parsed.family) state.family = { ...DEFAULT_FAMILY, ...parsed.family };
       state.history = Array.isArray(parsed.history) ? parsed.history : [];
+
+      const lastYm = state.lastStockUpdate ? state.lastStockUpdate.slice(0, 7) : savedYm;
+      const refYm = savedYm < realYm ? savedYm : (lastYm < realYm ? lastYm : null);
+      if (refYm && refYm < realYm && !state.closedMonths.includes(refYm)) {
+        const hasConsumption = state.items.some(i => (i.consumido_no_mes || 0) > 0);
+        state.pendingMonthTurn = { prevYm: refYm, realYm, hasConsumption };
+      } else {
+        state.pendingMonthTurn = null;
+      }
     }
 
     function loadState() {
@@ -725,7 +797,28 @@
       state.history = DEFAULT_HISTORY.map(h => ({ ...h, itens: [...h.itens] }));
     }
 
+    function renderMonthTurnBanner() {
+      const banner = document.getElementById('month-turn-banner');
+      if (!banner) return;
+      const p = state.pendingMonthTurn;
+      if (!p) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const prevLabel = formatMonthLabel(p.prevYm);
+      const realLabel = formatMonthLabel(p.realYm);
+      document.getElementById('month-turn-title').textContent = `Virou o mês! Hoje é ${getTodayFormatted()} (${realLabel})`;
+      document.getElementById('month-turn-desc').textContent = p.hasConsumption
+        ? `Seu último acompanhamento foi em ${prevLabel} e há consumo ainda não fechado. Atualize seu estoque e feche ${prevLabel} para iniciar ${realLabel} com a média correta.`
+        : `Seu último uso registrado foi em ${prevLabel} e o estoque ainda não foi atualizado neste mês de ${realLabel}.`;
+      document.getElementById('btn-banner-close-prev').textContent = `Fechar ${prevLabel} e Iniciar ${realLabel}`;
+      document.getElementById('btn-banner-view-prev').textContent = `Consultar ${prevLabel}`;
+      banner.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
     function saveState(skipCloud) {
+      state.lastStockUpdate = new Date().toISOString().slice(0, 10);
       const payload = getSerializableState();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -1121,7 +1214,8 @@
       const casaLabel = cloud.casaId
         ? `${state.nomeCasa || 'Minha Casa'}`
         : 'Modo local';
-      document.getElementById('header-family-summary').textContent = `${casaLabel} • ${formatMonthLabel(curYm)} • ${getFamilySummaryText()}`;
+      document.getElementById('header-family-summary').textContent = `${casaLabel} • Hoje: ${getTodayFormatted()} • Mês: ${formatMonthLabel(curYm)} • ${getFamilySummaryText()}`;
+      renderMonthTurnBanner();
       const toBuyCount = state.items.filter(i => getComprarProximoMes(i) > 0).length;
       document.getElementById('badge-lista-count').textContent = toBuyCount;
     }
@@ -1461,40 +1555,260 @@
       }
     });
 
+    function inferAmbiente(nome) {
+      const n = String(nome || '').toLowerCase();
+      if (/(papel higi|sabonete|shampoo|condicionador|pasta de dente|creme dental|escova dental|desodorante|absorvente|fralda|lenço umed|barbear|cotonete)/.test(n)) {
+        return 'Banheiro';
+      }
+      if (/(detergente|sabão|sabao|amaciante|água sanitária|agua sanitaria|desinfetante|esponja|alvejante|limpa |multiuso|cera |lustra|saco de lixo|pano |vassoura|rodo|álcool|alcool)/.test(n)) {
+        return 'Limpeza';
+      }
+      if (/(arroz|feijão|feijao|leite|café|cafe|açúcar|acucar|óleo|oleo|azeite|macarrão|macarrao|farinha|sal |carne|frango|bife|peixe|ovo|queijo|presunto|pão|pao|manteiga|margarina|iogurte|biscoito|bolacha|molho|extrato|tomate|cebola|alho|batata|banana|maçã|maca|refrigerante|suco|água mineral|agua mineral|tempero|achocolatado|aveia|fubá|fuba)/.test(n)) {
+        return 'Cozinha';
+      }
+      return 'Outros';
+    }
+
+    function parsePtBrNumber(str) {
+      if (!str) return 0;
+      let s = String(str).replace(/[^0-9.,]/g, '').trim();
+      if (!s) return 0;
+      if (s.includes(',') && s.includes('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      }
+      const num = parseFloat(s);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function cleanProductName(rawName) {
+      return String(rawName || '')
+        .replace(/\(Código:[^)]*\)/gi, '')
+        .replace(/\(Cód\.?\s*:?[^)]*\)/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function isNoiseLine(line) {
+      const l = line.toLowerCase();
+      return /^(cnpj|cpf|ie|im|chave de acesso|consulte pela chave|documento auxiliar|nota fiscal|danfe|consumidor|protocolo|valor total|valor a pagar|forma de pagamento|tributos|informações|informacoes|qtde\.?\s*total|qtd\.?\s*total|cartão|cartao|dinheiro|pix|troco|desconto|acréscimo|acrescimo|http|www\.)/.test(l)
+        || /^\d{4}\s+\d{4}\s+\d{4}/.test(l);
+    }
+
+    function parseSmartReceiptText(raw) {
+      const lines = String(raw || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+
+      // 1) Try explicit semicolon format first when lines contain ';'
+      const semiLines = lines.filter(l => l.includes(';'));
+      if (semiLines.length > 0 && semiLines.length >= lines.length / 2) {
+        semiLines.forEach(line => {
+          const parts = line.split(';').map(p => p.trim());
+          const nome = cleanProductName(parts[0]);
+          if (!nome || isNoiseLine(nome)) return;
+          const rawQtd = parsePtBrNumber(parts[1] || '1') || 1;
+          const rawPreco = parsePtBrNumber(parts[2] || '0');
+          const qtd = Math.max(1, Math.round(rawQtd));
+          const preco = rawQtd > 0 && rawQtd < 1 && rawPreco > 0 ? Number((rawQtd * rawPreco).toFixed(2)) : rawPreco;
+          parsed.push({ nome, qtd, preco });
+        });
+        if (parsed.length > 0) return parsed;
+      }
+
+      // 2) Smart SEFAZ parser (MG, SP, RJ, SVRS, RS, PR, tables & multi-line blocks)
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (isNoiseLine(line)) continue;
+
+        // Tab-separated SEFAZ table row: "NOME \t [COD] \t QTD \t UN \t VL_UNIT \t VL_TOTAL"
+        if (line.includes('\t')) {
+          const cols = line.split('\t').map(c => c.trim()).filter(Boolean);
+          if (cols.length >= 3) {
+            const nome = cleanProductName(cols[0]);
+            const nums = cols.slice(1).map(c => parsePtBrNumber(c)).filter(n => n > 0);
+            if (nome && !isNoiseLine(nome) && nums.length >= 1) {
+              let rawQtd = 1;
+              let preco = nums[nums.length - 1];
+              if (nums.length >= 3) {
+                rawQtd = nums[nums.length - 3];
+                preco = nums[nums.length - 2];
+              } else if (nums.length === 2) {
+                rawQtd = nums[0];
+                preco = nums[1];
+              }
+              const qtd = Math.max(1, Math.round(rawQtd));
+              const unitPrice = rawQtd > 0 && rawQtd < 1 ? Number((rawQtd * preco).toFixed(2)) : preco;
+              parsed.push({ nome, qtd, preco: unitPrice });
+              continue;
+            }
+          }
+        }
+
+        // Multi-line SEFAZ block: Line i = product name, Line i+1 (or i+2) = "Qtde.: X UN: Y Vl. Unit.: Z Vl. Total: W"
+        const nextLine = lines[i + 1] || '';
+        const next2Line = lines[i + 2] || '';
+        const detailCandidate = /qtde|vl\.?\s*unit|vl\.?\s*total|valor unit/i.test(nextLine)
+          ? nextLine
+          : (/qtde|vl\.?\s*unit|vl\.?\s*total|valor unit/i.test(next2Line) ? next2Line : '');
+
+        if (detailCandidate && !/qtde|vl\.?\s*unit|vl\.?\s*total/i.test(line)) {
+          const nome = cleanProductName(line);
+          if (nome && !isNoiseLine(nome)) {
+            const qtdMatch = detailCandidate.match(/qtde\.?\s*:?\s*([0-9.,]+)/i);
+            const unitMatch = detailCandidate.match(/vl\.?\s*unit\.?\s*:?\s*(?:r\$\s*)?([0-9.,]+)/i);
+            const totMatch = detailCandidate.match(/vl\.?\s*total\s*:?\s*(?:r\$\s*)?([0-9.,]+)/i);
+            const rawQtd = qtdMatch ? parsePtBrNumber(qtdMatch[1]) : 1;
+            const unitVal = unitMatch ? parsePtBrNumber(unitMatch[1]) : 0;
+            const totVal = totMatch ? parsePtBrNumber(totMatch[1]) : 0;
+            const qtd = Math.max(1, Math.round(rawQtd || 1));
+            let preco = unitVal;
+            if (rawQtd > 0 && rawQtd < 1 && totVal > 0) {
+              preco = totVal;
+            } else if (preco <= 0 && totVal > 0) {
+              preco = Number((totVal / qtd).toFixed(2));
+            }
+            parsed.push({ nome, qtd, preco });
+            if (detailCandidate === nextLine) i += 1;
+            else if (detailCandidate === next2Line) i += 2;
+            continue;
+          }
+        }
+
+        // Single-line "PRODUTO  2 x 12,90" or "PRODUTO R$ 12,90"
+        const multMatch = line.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*[xX*]\s*(?:r\$\s*)?(\d+[.,]\d{2})(?:\s|$)/);
+        if (multMatch) {
+          const nome = cleanProductName(multMatch[1]);
+          const rawQtd = parsePtBrNumber(multMatch[2]) || 1;
+          const unitVal = parsePtBrNumber(multMatch[3]);
+          if (nome && !isNoiseLine(nome)) {
+            const qtd = Math.max(1, Math.round(rawQtd));
+            const preco = rawQtd > 0 && rawQtd < 1 ? Number((rawQtd * unitVal).toFixed(2)) : unitVal;
+            parsed.push({ nome, qtd, preco });
+            continue;
+          }
+        }
+
+        const priceEndMatch = line.match(/^(.+?)\s+(?:r\$\s*)?(\d+[.,]\d{2})$/i);
+        if (priceEndMatch && !/qtde|vl\.?\s*unit|vl\.?\s*total/i.test(line)) {
+          const nome = cleanProductName(priceEndMatch[1]);
+          const preco = parsePtBrNumber(priceEndMatch[2]);
+          if (nome && !isNoiseLine(nome) && preco > 0) {
+            parsed.push({ nome, qtd: 1, preco });
+          }
+        }
+      }
+
+      return parsed;
+    }
+
+    function importReceiptItems(items, origemLabel) {
+      if (!Array.isArray(items) || items.length === 0) return false;
+      captureUndoSnapshot('Lançamento da nota desfeito!');
+      const boughtItems = [];
+      let totalCompra = 0;
+
+      items.forEach(it => {
+        const nome = cleanProductName(it.nome);
+        if (!nome) return;
+        const qtd = Math.max(1, Math.round(Number(it.qtd) || 1));
+        const preco = Math.max(0, Number(it.preco) || 0);
+
+        let existing = state.items.find(i => i.nome.toLowerCase() === nome.toLowerCase());
+        if (existing) {
+          existing.quantidade_atual += qtd;
+          if (preco > 0) existing.preco_unitario = preco;
+        } else {
+          existing = {
+            id: String(Date.now() + Math.random()),
+            nome,
+            ambiente: inferAmbiente(nome),
+            quantidade_atual: qtd,
+            consumido_no_mes: 0,
+            estoque_ideal: Math.max(1, qtd),
+            base_2_adultos: Math.max(1, Math.round(qtd / getFamilyWeight())),
+            preco_unitario: preco,
+            historico_consumo: []
+          };
+          state.items.unshift(existing);
+        }
+        const subtotal = qtd * preco;
+        totalCompra += subtotal;
+        boughtItems.push({ nome: existing.nome, ambiente: existing.ambiente, qtd, preco_pago: preco, subtotal });
+      });
+
+      if (boughtItems.length === 0) return false;
+
+      const realToday = new Date().toISOString().slice(0, 10);
+      const curYm = state.activeMonth || getCurrentYearMonth();
+      const today = realToday.startsWith(curYm) ? realToday : `${curYm}-01`;
+      state.history.unshift({
+        id: String(Date.now()),
+        data: today,
+        origem: origemLabel || 'Importação de Nota/Cupom',
+        total: totalCompra,
+        itens: boughtItems
+      });
+      saveState();
+      document.getElementById('input-cupom-texto').value = '';
+      showToast(`${boughtItems.length} item(ns) lançados automaticamente! Total: ${formatBRL(totalCompra)}`, true);
+      switchTab('despensa');
+      return true;
+    }
+
     // QR Code Camera + Supabase Edge Function 'ler-nfce'
     async function handleScannedQr(decodedText) {
       const box = document.getElementById('qr-result-box');
       const titleEl = document.getElementById('qr-result-title');
+      const hintEl = document.getElementById('qr-result-hint');
       const txtEl = document.getElementById('qr-result-text');
       const linkEl = document.getElementById('qr-open-link');
+      const autoImport = document.getElementById('chk-auto-import-qr').checked;
 
       txtEl.textContent = decodedText;
+      hintEl.classList.add('hidden');
       if (/^https?:\/\//i.test(decodedText)) {
         linkEl.href = decodedText;
         linkEl.classList.remove('hidden');
+        document.getElementById('input-nfce-url').value = decodedText;
       } else {
         linkEl.classList.add('hidden');
       }
       box.classList.remove('hidden');
 
       if (sbClient && /^https?:\/\//i.test(decodedText)) {
-        titleEl.textContent = 'Consultando itens da nota na SEFAZ...';
+        titleEl.textContent = 'Consultando itens e valores da nota na SEFAZ...';
         try {
           const { data, error } = await sbClient.functions.invoke('ler-nfce', {
             body: { url: decodedText }
           });
           if (!error && data && Array.isArray(data.items) && data.items.length > 0) {
-            const lines = data.items.map(it => `${it.nome} ; ${it.qtd} ; ${Number(it.preco || 0).toFixed(2)}`);
+            const normalized = data.items.map(it => ({
+              nome: it.nome,
+              qtd: Math.max(1, Math.round(Number(it.qtd) || 1)),
+              preco: Math.max(0, Number(it.preco) || 0)
+            }));
+            if (autoImport) {
+              titleEl.textContent = `${normalized.length} item(ns) reconhecidos e lançados automaticamente!`;
+              importReceiptItems(normalized, 'Nota Fiscal (QR Code SEFAZ)');
+              return;
+            }
+            const lines = normalized.map(it => `${it.nome} ; ${it.qtd} ; ${it.preco.toFixed(2)}`);
             document.getElementById('input-cupom-texto').value = lines.join('\n');
-            titleEl.textContent = `${data.items.length} item(ns) extraídos da nota! Confira abaixo e clique em Importar.`;
-            showToast(`${data.items.length} itens carregados da SEFAZ!`);
+            titleEl.textContent = `${normalized.length} item(ns) extraídos da nota! Confira abaixo e clique em Reconhecer e Importar.`;
+            showToast(`${normalized.length} itens carregados da SEFAZ!`);
             return;
           }
-        } catch (err) {}
+          hintEl.textContent = 'O portal da SEFAZ deste estado bloqueou a leitura direta automática ou exigiu navegação. Toque em "Abrir nota no portal da SEFAZ", selecione/copie os itens da página e cole na caixa abaixo — o app reconhece os produtos, quantidades e valores automaticamente.';
+          hintEl.classList.remove('hidden');
+        } catch (err) {
+          hintEl.textContent = 'Não foi possível ler os itens direto do site da SEFAZ. Toque no link abaixo para abrir a nota, copie o texto da página e cole na caixa abaixo que o app extrai tudo automaticamente.';
+          hintEl.classList.remove('hidden');
+        }
       }
 
-      titleEl.textContent = 'QR Code lido! Abra o link ou cole os itens abaixo:';
-      showToast('QR Code da nota lido!');
+      titleEl.textContent = 'QR Code lido! Veja como importar os itens:';
+      showToast('QR Code lido! Se a SEFAZ bloquear a leitura direta, copie e cole os itens.');
     }
 
     document.getElementById('btn-start-qr').addEventListener('click', () => {
@@ -1533,62 +1847,46 @@
       showToast('Cupom de exemplo preenchido! Clique em Importar.');
     });
 
+    document.getElementById('btn-fetch-nfce-url').addEventListener('click', () => {
+      const url = document.getElementById('input-nfce-url').value.trim();
+      if (!/^https?:\/\//i.test(url)) {
+        showToast('Cole um link válido da nota fiscal (começando com http:// ou https://)');
+        return;
+      }
+      handleScannedQr(url);
+    });
+
+    document.getElementById('btn-colar-cupom').addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text || !text.trim()) {
+          showToast('Área de transferência vazia. Copie os itens da nota primeiro.');
+          return;
+        }
+        document.getElementById('input-cupom-texto').value = text;
+        const parsed = parseSmartReceiptText(text);
+        if (parsed.length > 0) {
+          showToast(`${parsed.length} item(ns) reconhecidos! Clique em Reconhecer e Importar.`);
+        } else {
+          showToast('Texto colado! Confira o formato antes de importar.');
+        }
+      } catch (e) {
+        showToast('Toque dentro da caixa de texto e escolha Colar.');
+      }
+    });
+
     document.getElementById('btn-importar-texto').addEventListener('click', () => {
       const raw = document.getElementById('input-cupom-texto').value.trim();
       if (!raw) {
-        showToast('Cole os itens do cupom antes de importar');
+        showToast('Cole o texto da página da SEFAZ ou os itens antes de importar');
         return;
       }
-      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-      const boughtItems = [];
-      let totalCompra = 0;
-
-      lines.forEach(line => {
-        const parts = line.split(';').map(p => p.trim());
-        const nome = parts[0];
-        if (!nome) return;
-        const qtd = Math.max(1, parseInt(parts[1] || '1', 10) || 1);
-        const preco = Math.max(0, parseFloat((parts[2] || '0').replace(',', '.')) || 0);
-
-        let existing = state.items.find(i => i.nome.toLowerCase() === nome.toLowerCase());
-        if (existing) {
-          existing.quantidade_atual += qtd;
-          if (preco > 0) existing.preco_unitario = preco;
-        } else {
-          existing = {
-            id: String(Date.now() + Math.random()),
-            nome,
-            ambiente: 'Outros',
-            quantidade_atual: qtd,
-            consumido_no_mes: 0,
-            estoque_ideal: Math.max(1, qtd),
-            base_2_adultos: Math.max(1, Math.round(qtd / getFamilyWeight())),
-            preco_unitario: preco,
-            historico_consumo: []
-          };
-          state.items.unshift(existing);
-        }
-        const subtotal = qtd * preco;
-        totalCompra += subtotal;
-        boughtItems.push({ nome: existing.nome, ambiente: existing.ambiente, qtd, preco_pago: preco, subtotal });
-      });
-
-      if (boughtItems.length > 0) {
-        const realToday = new Date().toISOString().slice(0, 10);
-        const curYm = state.activeMonth || getCurrentYearMonth();
-        const today = realToday.startsWith(curYm) ? realToday : `${curYm}-01`;
-        state.history.unshift({
-          id: String(Date.now()),
-          data: today,
-          origem: 'Importação de Nota/Cupom',
-          total: totalCompra,
-          itens: boughtItems
-        });
-        saveState();
-        document.getElementById('input-cupom-texto').value = '';
-        showToast(`${boughtItems.length} item(ns) importados! Total: ${formatBRL(totalCompra)}`);
-        switchTab('despensa');
+      const parsed = parseSmartReceiptText(raw);
+      if (parsed.length === 0) {
+        showToast('Não reconheci itens nesse texto. Tente copiar a lista de produtos da nota ou usar Produto ; Qtd ; Preço.');
+        return;
       }
+      importReceiptItems(parsed, 'Importação de Nota/Cupom');
     });
 
     document.getElementById('add-item-form').addEventListener('submit', (e) => {
@@ -1679,6 +1977,51 @@
 
     document.getElementById('btn-toast-undo').addEventListener('click', restoreUndoSnapshot);
 
+    document.getElementById('btn-dismiss-month-turn').addEventListener('click', () => {
+      state.pendingMonthTurn = null;
+      renderMonthTurnBanner();
+    });
+
+    document.getElementById('btn-banner-review-stock').addEventListener('click', () => {
+      state.pendingMonthTurn = null;
+      renderMonthTurnBanner();
+      switchTab('despensa');
+      showToast('Confira as quantidades da despensa e clique em Fechar mês quando terminar.');
+    });
+
+    document.getElementById('btn-banner-view-prev').addEventListener('click', () => {
+      if (!state.pendingMonthTurn) return;
+      const prevYm = state.pendingMonthTurn.prevYm;
+      state.activeMonth = prevYm;
+      state.historyMonthFilter = prevYm;
+      renderAllCurrent();
+      showToast(`Exibindo dados de ${formatMonthLabel(prevYm)}.`);
+    });
+
+    document.getElementById('btn-banner-close-prev').addEventListener('click', () => {
+      if (!state.pendingMonthTurn) return;
+      captureUndoSnapshot();
+      const prevYm = state.pendingMonthTurn.prevYm;
+      const realYm = state.pendingMonthTurn.realYm || getCurrentYearMonth();
+      state.items.forEach(item => {
+        if (!Array.isArray(item.historico_consumo)) item.historico_consumo = [];
+        if (!state.modoExcecao && item.consumido_no_mes > 0) {
+          item.historico_consumo.push(item.consumido_no_mes);
+          if (item.historico_consumo.length > 6) item.historico_consumo.shift();
+        }
+        item.consumido_no_mes = 0;
+      });
+      if (!Array.isArray(state.closedMonths)) state.closedMonths = [];
+      if (!state.closedMonths.includes(prevYm)) state.closedMonths.push(prevYm);
+      state.pendingMonthTurn = null;
+      state.activeMonth = realYm;
+      state.historyMonthFilter = realYm;
+      state.checkedIds = {};
+      saveState();
+      renderAllCurrent();
+      showToast(`${formatMonthLabel(prevYm)} fechado! Você está em ${formatMonthLabel(realYm)}.`, true);
+    });
+
     document.getElementById('btn-fechar-mes').addEventListener('click', () => {
       const curYm = state.activeMonth || getCurrentYearMonth();
       const nextYm = getNextYearMonth(curYm);
@@ -1707,7 +2050,11 @@
         }
         item.consumido_no_mes = 0;
       });
-      state.activeMonth = getNextYearMonth(state.activeMonth || getCurrentYearMonth());
+      const closedYm = state.activeMonth || getCurrentYearMonth();
+      if (!Array.isArray(state.closedMonths)) state.closedMonths = [];
+      if (!state.closedMonths.includes(closedYm)) state.closedMonths.push(closedYm);
+      state.pendingMonthTurn = null;
+      state.activeMonth = getNextYearMonth(closedYm);
       state.historyMonthFilter = state.activeMonth;
       state.checkedIds = {};
       saveState();
