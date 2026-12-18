@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.20</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.21</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -1654,15 +1654,44 @@
       }
     });
 
+    function expandReceiptAbbreviations(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\bcr\.?\s*dent(?:al)?\b/g, 'pasta de dente')
+        .replace(/\bcreme\s*dent(?:al)?\b/g, 'pasta de dente')
+        .replace(/\bpap(?:el)?\s*hig(?:ienico)?\b/g, 'papel higienico')
+        .replace(/\bp\s*hig\b/g, 'papel higienico')
+        .replace(/\bsab(?:on)?\b/g, 'sabonete')
+        .replace(/\bdes(?:od)?\b/g, 'desodorante')
+        .replace(/\bdet(?:erg)?\b/g, 'detergente')
+        .replace(/\bamac\b/g, 'amaciante')
+        .replace(/\bdesinf\b/g, 'desinfetante')
+        .replace(/\bshamp\b/g, 'shampoo')
+        .replace(/\bcondic\b/g, 'condicionador')
+        .replace(/\bag(?:ua)?\s*sanit\b/g, 'agua sanitaria')
+        .replace(/\bbisc(?:oit)?\b/g, 'biscoito')
+        .replace(/\brosq\b/g, 'rosquinha')
+        .replace(/\brefri\b/g, 'refrigerante')
+        .replace(/\bachoc\b/g, 'achocolatado')
+        .replace(/\bmarg\b/g, 'margarina')
+        .replace(/\bfeij\b/g, 'feijao')
+        .replace(/\bacuc\b/g, 'acucar')
+        .replace(/\bherbissimo\b/g, 'desodorante herbissimo')
+        .replace(/\b\s+/g, ' ')
+        .trim();
+    }
+
     function inferAmbiente(nome) {
-      const n = String(nome || '').toLowerCase();
-      if (/(papel higi|sabonete|shampoo|condicionador|pasta de dente|creme dental|escova dental|desodorante|absorvente|fralda|lenço umed|barbear|cotonete)/.test(n)) {
+      const n = expandReceiptAbbreviations(nome);
+      if (/(papel higienico|sabonete|shampoo|condicionador|pasta de dente|escova dental|desodorante|bucha vegetal|esponja banho|absorvente|fralda|lenco umed|barbear|cotonete|fio dental|enxaguante)/.test(n)) {
         return 'Banheiro';
       }
-      if (/(detergente|sabão|sabao|amaciante|água sanitária|agua sanitaria|desinfetante|esponja|alvejante|limpa |multiuso|cera |lustra|saco de lixo|pano |vassoura|rodo|álcool|alcool)/.test(n)) {
+      if (/(detergente|sabao|amaciante|agua sanitaria|desinfetante|esponja|alvejante|limpa |multiuso|cera |lustra|saco de lixo|pano |vassoura|rodo|alcool|bombril)/.test(n)) {
         return 'Limpeza';
       }
-      if (/(arroz|feijão|feijao|leite|café|cafe|açúcar|acucar|óleo|oleo|azeite|macarrão|macarrao|farinha|sal |carne|frango|bife|peixe|ovo|queijo|presunto|pão|pao|bolo|bala|bombom|chocolate|doce|sorvete|torrada|salgadinho|pipoca|requeij|creme de leite|condensado|manteiga|margarina|iogurte|biscoito|bolacha|molho|extrato|tomate|cebola|alho|batata|banana|maçã|maca|refrigerante|suco|chá|cha|água mineral|agua mineral|tempero|achocolatado|aveia|fubá|fuba|vinagre|maionese|ketchup|mostarda)/.test(n)) {
+      if (/(arroz|feijao|leite|cafe|acucar|oleo|azeite|macarrao|farinha|sal |carne|frango|bife|peixe|ovo|queijo|presunto|pao|bolo|rosquinha|bala|bombom|chocolate|doce|sorvete|torrada|salgadinho|pipoca|requeij|creme de leite|condensado|manteiga|margarina|iogurte|biscoito|bolacha|wafer|molho|extrato|tomate|cebola|alho|batata|banana|maca|refrigerante|suco|cha|agua mineral|tempero|achocolatado|aveia|fuba|vinagre|maionese|ketchup|mostarda)/.test(n)) {
         return 'Cozinha';
       }
       return 'Outros';
@@ -1685,15 +1714,31 @@
       const cleaned = String(rawName || '')
         .replace(/\(Código:[^)]*\)/gi, '')
         .replace(/\(Cód\.?\s*:?[^)]*\)/gi, '')
+        // Remove item index + EAN barcode prefix from OCR (e.g. "007 7891134001819 ")
+        .replace(/^\s*\d{1,4}\s+\d{6,14}\s+/, '')
+        .replace(/^\s*\d{6,14}\s+/, '')
+        .replace(/^\s*#?\d{1,3}\s*[-.)]\s+/, '')
+        // Remove trailing OCR qty/unit/price chunks (e.g. "1 un X 8,99 —", "1 un X8,99")
+        .replace(/\s+\d+(?:[.,]\d+)?\s*(?:un|und|pc|pct|cx|kg|gr?|ml|l)\s*[xX*]\s*(?:r\$\s*)?\d+[.,]\d{2}.*$/i, '')
+        .replace(/\s+[xX*]\s*(?:r\$\s*)?\d+[.,]\d{2}.*$/i, '')
+        .replace(/[\s—–\-|,:;]+$/g, '')
+        .replace(/^[\s—–\-|,:;]+/g, '')
         .replace(/\s+/g, ' ')
         .trim();
       return formatProductName(cleaned);
     }
 
     function isNoiseLine(line) {
-      const l = line.toLowerCase();
-      return /^(cnpj|cpf|ie|im|chave de acesso|consulte pela chave|documento auxiliar|nota fiscal|danfe|consumidor|protocolo|valor total|valor a pagar|forma de pagamento|tributos|informações|informacoes|qtde\.?\s*total|qtd\.?\s*total|cartão|cartao|dinheiro|pix|troco|desconto|acréscimo|acrescimo|http|www\.)/.test(l)
-        || /^\d{4}\s+\d{4}\s+\d{4}/.test(l);
+      const s = String(line || '').trim();
+      const l = s.toLowerCase();
+      if (/^(cnpj|cpf|ie|im|chave de acesso|consulte pela chave|documento auxiliar|nota fiscal|danfe|consumidor|protocolo|valor total|valor a pagar|forma de pagamento|tributos|informações|informacoes|qtde\.?\s*total|qtd\.?\s*total|cartão|cartao|dinheiro|pix|troco|desconto|acréscimo|acrescimo|http|www\.|tel|fone|cep|rua|av\.)/.test(l)) {
+        return true;
+      }
+      if (/^\d{4}\s+\d{4}\s+\d{4}/.test(l)) return true;
+      // Reject lines with fewer than 2 letters (e.g. "313.672,.703/0081", dates, phone/CNPJ fragments)
+      const letters = (s.match(/[a-zA-ZÀ-ÿ]/g) || []).length;
+      if (letters < 2) return true;
+      return false;
     }
 
     function parseSmartReceiptText(raw) {
@@ -1782,7 +1827,19 @@
           }
         }
 
-        // Single-line "PRODUTO  2 x 12,90" or "PRODUTO R$ 12,90"
+        // Single-line OCR/NFC-e: "007 7891134001819 Sab Senador 1 un X 8,99 —" or "PRODUTO 2 x 12,90"
+        const multUnitMatch = line.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(?:un|und|pc|pct|cx|kg|gr?|ml|l)\.?\s*[xX*]\s*(?:r\$\s*)?(\d+[.,]\d{2})/i);
+        if (multUnitMatch) {
+          const nome = cleanProductName(multUnitMatch[1]);
+          const rawQtd = parsePtBrNumber(multUnitMatch[2]) || 1;
+          const unitVal = parsePtBrNumber(multUnitMatch[3]);
+          if (nome && !isNoiseLine(nome)) {
+            const qtd = Math.max(1, Math.round(rawQtd > 9 && rawQtd % 10 === 1 ? 1 : rawQtd));
+            const preco = rawQtd > 0 && rawQtd < 1 ? Number((rawQtd * unitVal).toFixed(2)) : unitVal;
+            parsed.push({ nome, qtd, preco });
+            continue;
+          }
+        }
         const multMatch = line.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*[xX*]\s*(?:r\$\s*)?(\d+[.,]\d{2})(?:\s|$)/);
         if (multMatch) {
           const nome = cleanProductName(multMatch[1]);
@@ -1862,15 +1919,15 @@
     }
 
     function findSimilarItems(nome) {
-      const stopWords = new Set(['com', 'sem', 'tipo', 'para', 'pct', 'und', 'uni', 'litro', 'litros', 'gramas', 'caixa', 'fardo', 'saco', 'lata', 'garrafa', 'tradicional']);
-      const tokens = normalizeProductName(nome)
+      const stopWords = new Set(['com', 'sem', 'tipo', 'para', 'pct', 'und', 'uni', 'litro', 'litros', 'gramas', 'caixa', 'fardo', 'saco', 'lata', 'garrafa', 'tradicional', 'creme', 'classic', 'masculino', 'feminino', 'oval', 'caseira']);
+      const tokens = expandReceiptAbbreviations(nome)
         .split(' ')
         .filter(t => t.length >= 3 && !stopWords.has(t) && !/^\d+$/.test(t));
       if (tokens.length === 0) return [];
 
       const scored = [];
       state.items.forEach(item => {
-        const itemNorm = normalizeProductName(item.nome);
+        const itemNorm = expandReceiptAbbreviations(item.nome);
         const itemTokens = itemNorm.split(' ').filter(t => t.length >= 3 && !stopWords.has(t) && !/^\d+$/.test(t));
         if (itemTokens.length === 0) return;
 
@@ -1881,9 +1938,9 @@
           }
         });
 
-        const firstMatch = tokens[0] && itemTokens[0] && (tokens[0] === itemTokens[0] || (tokens[0].length >= 4 && itemTokens[0].startsWith(tokens[0])));
-        if (matches > 0 && (firstMatch || matches >= 2 || (tokens.length === 1 && matches === 1))) {
-          scored.push({ item, score: matches + (firstMatch ? 1 : 0) });
+        const firstMatch = tokens[0] && itemTokens[0] && (tokens[0] === itemTokens[0] || (tokens[0].length >= 4 && itemTokens[0].startsWith(tokens[0])) || (itemTokens[0].length >= 4 && tokens[0].startsWith(itemTokens[0])));
+        if (matches > 0 && (firstMatch || matches >= 2 || (tokens.length === 1 && matches === 1) || (itemTokens.length === 1 && matches === 1))) {
+          scored.push({ item, score: matches + (firstMatch ? 2 : 0) });
         }
       });
 
