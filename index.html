@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.21</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.22</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -1714,24 +1714,31 @@
       const cleaned = String(rawName || '')
         .replace(/\(Código:[^)]*\)/gi, '')
         .replace(/\(Cód\.?\s*:?[^)]*\)/gi, '')
-        // Remove item index + EAN barcode prefix from OCR (e.g. "007 7891134001819 ")
+        // Strip leading stray OCR symbols like "]", "[", "|"
+        .replace(/^[\s\]\[\(\)\{\}\|—–\-.,:;*•]+/, '')
+        // Remove item index + EAN barcode prefix, even if OCR swapped some digits for letters (e.g. "008 769b2eogsigia ")
+        .replace(/^\s*[0-9oO]{1,4}\s+(?=(?:[a-zA-Z]*\d){3,})[a-zA-Z0-9]{7,16}\s+/, '')
         .replace(/^\s*\d{1,4}\s+\d{6,14}\s+/, '')
         .replace(/^\s*\d{6,14}\s+/, '')
+        .replace(/^\s*(?=(?:[a-zA-Z]*\d){4,})[a-zA-Z0-9]{8,16}\s+/, '')
         .replace(/^\s*#?\d{1,3}\s*[-.)]\s+/, '')
         // Remove trailing OCR qty/unit/price chunks (e.g. "1 un X 8,99 —", "1 un X8,99")
         .replace(/\s+\d+(?:[.,]\d+)?\s*(?:un|und|pc|pct|cx|kg|gr?|ml|l)\s*[xX*]\s*(?:r\$\s*)?\d+[.,]\d{2}.*$/i, '')
         .replace(/\s+[xX*]\s*(?:r\$\s*)?\d+[.,]\d{2}.*$/i, '')
-        .replace(/[\s—–\-|,:;]+$/g, '')
-        .replace(/^[\s—–\-|,:;]+/g, '')
+        .replace(/[\s\]\[\|\—–\-,:;]+$/g, '')
+        .replace(/^[\s\]\[\|\—–\-,:;]+/g, '')
         .replace(/\s+/g, ' ')
         .trim();
       return formatProductName(cleaned);
     }
 
     function isNoiseLine(line) {
-      const s = String(line || '').trim();
-      const l = s.toLowerCase();
-      if (/^(cnpj|cpf|ie|im|chave de acesso|consulte pela chave|documento auxiliar|nota fiscal|danfe|consumidor|protocolo|valor total|valor a pagar|forma de pagamento|tributos|informações|informacoes|qtde\.?\s*total|qtd\.?\s*total|cartão|cartao|dinheiro|pix|troco|desconto|acréscimo|acrescimo|http|www\.|tel|fone|cep|rua|av\.)/.test(l)) {
+      const s = String(line || '').trim().replace(/^[\s\]\[\(\)\{\}\|—–\-.,:;*•]+/, '');
+      const l = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (/^(cnpj|cpf|ie|im|chave de acesso|consulte pela chave|documento auxiliar|nota fiscal|danfe|consumidor|protocolo|valor total|valor a pagar|forma de pagamento|tributos|informacoes|qtde\.?\s*total|qtd\.?\s*total|cartao|dinheiro|pix|troco|desconto|acrescimo|http|www\.|tel|fone|cep|rua|av\.)/.test(l)) {
+        return true;
+      }
+      if (/(valor total|subtotal|sub total|valor a pagar|forma de pagamento|qtde\.?\s*total|qtd\.?\s*total|total de itens|chave de acesso|val\.?\s*aprox|tributos)/.test(l)) {
         return true;
       }
       if (/^\d{4}\s+\d{4}\s+\d{4}/.test(l)) return true;
