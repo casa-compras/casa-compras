@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.19</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.20</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -179,19 +179,39 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button id="btn-qr-photo" type="button" class="py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2">
-            <i data-lucide="image-plus" class="w-4 h-4"></i>
-            <span>Foto do QR Code (Rápido)</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button id="btn-ocr-photo" type="button" class="py-2.5 px-3 bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+            <i data-lucide="scan-text" class="w-4 h-4"></i>
+            <span>Foto da Nota (OCR)</span>
           </button>
-          <button id="btn-import-file" type="button" class="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+          <button id="btn-qr-photo" type="button" class="py-2.5 px-3 bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+            <i data-lucide="image-plus" class="w-4 h-4"></i>
+            <span>Foto do QR Code</span>
+          </button>
+          <button id="btn-import-file" type="button" class="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
             <i data-lucide="file-up" class="w-4 h-4"></i>
-            <span>Arquivo da Nota (XML/HTML)</span>
+            <span>Arquivo (XML/HTML)</span>
           </button>
         </div>
+        <input id="input-ocr-photo" type="file" accept="image/*" capture="environment" class="hidden" />
         <input id="input-qr-photo" type="file" accept="image/*" capture="environment" class="hidden" />
         <input id="input-nfce-file" type="file" accept=".xml,.html,.htm,.txt,.csv,text/xml,application/xml,text/html,text/plain" class="hidden" />
         <div id="qr-reader-file" class="hidden"></div>
+
+        <div id="ocr-progress-box" class="hidden bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-semibold text-teal-900">
+            <span id="ocr-status-text">Preparando leitura da foto...</span>
+            <span id="ocr-pct-text">0%</span>
+          </div>
+          <div class="w-full h-2 bg-teal-100 rounded-full overflow-hidden">
+            <div id="ocr-progress-bar" class="h-full bg-teal-700 rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <label for="input-data-compra" class="text-xs font-semibold text-slate-700">Data da compra:</label>
+          <input id="input-data-compra" type="date" class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
 
         <div class="flex flex-wrap gap-2">
           <button id="btn-start-qr" type="button" class="flex-1 min-w-[170px] py-2 px-3.5 bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
@@ -1875,6 +1895,147 @@
 
     let dupModalState = null;
 
+    function extractReceiptDate(text) {
+      const s = String(text || '');
+      // ISO date in XML <dhEmi>2026-12-12T08:30:00-03:00</dhEmi>
+      const xmlMatch = s.match(/<dhEmi>(\d{4}-\d{2}-\d{2})/i) || s.match(/<dEmi>(\d{4}-\d{2}-\d{2})/i);
+      if (xmlMatch) return xmlMatch[1];
+      // Brazilian format near emission labels first
+      const labeled = s.match(/(?:emiss[aã]o|data|dt\.?)[^\d]{0,18}(\d{2})[\/-](\d{2})[\/-](20\d{2})/i);
+      if (labeled) return `${labeled[3]}-${labeled[2]}-${labeled[1]}`;
+      // Any realistic DD/MM/YYYY date
+      const anyBr = s.match(/\b(0[1-9]|[12]\d|3[01])[\/-](0[1-9]|1[0-2])[\/-](20\d{2})\b/);
+      if (anyBr) return `${anyBr[3]}-${anyBr[2]}-${anyBr[1]}`;
+      return null;
+    }
+
+    function setPurchaseDateInput(isoDate) {
+      const el = document.getElementById('input-data-compra');
+      if (el && /^\d{4}-\d{2}-\d{2}$/.test(isoDate || '')) {
+        el.value = isoDate;
+      }
+    }
+
+    function getSelectedPurchaseDate() {
+      const el = document.getElementById('input-data-compra');
+      if (el && /^\d{4}-\d{2}-\d{2}$/.test(el.value || '')) {
+        return el.value;
+      }
+      const realToday = new Date().toISOString().slice(0, 10);
+      const curYm = state.activeMonth || getCurrentYearMonth();
+      return realToday.startsWith(curYm) ? realToday : `${curYm}-01`;
+    }
+
+    function resizeImageToBlob(file, maxDim = 1280, grayscale = false) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let { width, height } = img;
+          const scale = Math.min(1, maxDim / Math.max(width, height));
+          width = Math.max(1, Math.round(width * scale));
+          height = Math.max(1, Math.round(height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          if (grayscale) {
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const boosted = Math.max(0, Math.min(255, (lum - 128) * 1.35 + 128));
+              d[i] = d[i + 1] = d[i + 2] = boosted;
+            }
+            ctx.putImageData(imgData, 0, 0);
+          }
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error('Falha ao reduzir imagem'));
+          }, 'image/jpeg', 0.88);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Imagem inválida'));
+        };
+        img.src = url;
+      });
+    }
+
+    let tesseractLoadingPromise = null;
+    function ensureTesseract() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractLoadingPromise) return tesseractLoadingPromise;
+      tesseractLoadingPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        script.onload = () => resolve(window.Tesseract);
+        script.onerror = () => {
+          tesseractLoadingPromise = null;
+          reject(new Error('Não foi possível carregar o leitor OCR'));
+        };
+        document.head.appendChild(script);
+      });
+      return tesseractLoadingPromise;
+    }
+
+    async function runReceiptOcr(file) {
+      const box = document.getElementById('ocr-progress-box');
+      const statusEl = document.getElementById('ocr-status-text');
+      const pctEl = document.getElementById('ocr-pct-text');
+      const barEl = document.getElementById('ocr-progress-bar');
+
+      box.classList.remove('hidden');
+      statusEl.textContent = 'Otimizando foto para leitura rápida...';
+      pctEl.textContent = '5%';
+      barEl.style.width = '5%';
+
+      try {
+        const optimizedBlob = await resizeImageToBlob(file, 1400, true);
+        statusEl.textContent = 'Carregando leitor OCR (português)...';
+        pctEl.textContent = '15%';
+        barEl.style.width = '15%';
+        const Tesseract = await ensureTesseract();
+
+        const result = await Tesseract.recognize(optimizedBlob, 'por', {
+          logger: (m) => {
+            if (m && typeof m.progress === 'number') {
+              const p = Math.min(99, Math.max(15, Math.round(15 + m.progress * 84)));
+              pctEl.textContent = `${p}%`;
+              barEl.style.width = `${p}%`;
+              if (m.status === 'recognizing text') statusEl.textContent = 'Lendo produtos e valores da foto...';
+            }
+          }
+        });
+
+        const text = (result?.data?.text || '').trim();
+        pctEl.textContent = '100%';
+        barEl.style.width = '100%';
+        statusEl.textContent = 'Leitura concluída!';
+        setTimeout(() => box.classList.add('hidden'), 1500);
+
+        if (!text) {
+          showToast('Não consegui ler texto nessa foto. Tente com boa iluminação e bem enquadrada.');
+          return;
+        }
+        const detectedDate = extractReceiptDate(text);
+        if (detectedDate) setPurchaseDateInput(detectedDate);
+
+        document.getElementById('input-cupom-texto').value = text;
+        const parsed = parseSmartReceiptText(text);
+        if (parsed.length > 0) {
+          showToast(`${parsed.length} item(ns) lidos da foto! Confira ou toque em Reconhecer e Importar.`);
+        } else {
+          showToast('Texto extraído da foto abaixo. Revise as linhas e clique em Reconhecer e Importar.');
+        }
+      } catch (err) {
+        box.classList.add('hidden');
+        showToast('Erro ao ler a foto com OCR. Tente uma foto mais nítida ou use o link da SEFAZ.');
+      }
+    }
+
     function parseNfceXml(xmlText) {
       try {
         const parser = new DOMParser();
@@ -1954,21 +2115,41 @@
       dupModalState = null;
     }
 
-    function finalizeReceiptImport(boughtItems, totalCompra, origemLabel) {
+    function finalizeReceiptImport(boughtItems, totalCompra, origemLabel, customDateIso) {
       if (boughtItems.length === 0) return;
-      const realToday = new Date().toISOString().slice(0, 10);
-      const curYm = state.activeMonth || getCurrentYearMonth();
-      const today = realToday.startsWith(curYm) ? realToday : `${curYm}-01`;
+      const purchaseDate = customDateIso && /^\d{4}-\d{2}-\d{2}$/.test(customDateIso)
+        ? customDateIso
+        : getSelectedPurchaseDate();
+      const purchaseYm = purchaseDate.slice(0, 7);
+      let clearedCount = 0;
+
+      boughtItems.forEach(bi => {
+        const matched = findExactNormalizedItem(bi.nome);
+        if (matched) {
+          if (state.checkedIds[matched.id]) {
+            delete state.checkedIds[matched.id];
+            clearedCount += 1;
+          } else if (getComprarProximoMes(matched) === 0) {
+            clearedCount += 1;
+          }
+        }
+      });
+
       state.history.unshift({
         id: String(Date.now()),
-        data: today,
+        data: purchaseDate,
         origem: origemLabel || 'Importação de Nota/Cupom',
         total: totalCompra,
         itens: boughtItems
       });
+      if (/^\d{4}-\d{2}$/.test(purchaseYm)) {
+        state.historyMonthFilter = purchaseYm;
+      }
       saveState();
       document.getElementById('input-cupom-texto').value = '';
-      showToast(`${boughtItems.length} item(ns) lançados automaticamente! Total: ${formatBRL(totalCompra)}`, true);
+      const brDate = `${purchaseDate.slice(8, 10)}/${purchaseDate.slice(5, 7)}/${purchaseDate.slice(0, 4)}`;
+      const extraMsg = clearedCount > 0 ? ` • ${clearedCount} baixado(s) da lista de compras` : '';
+      showToast(`${boughtItems.length} item(ns) em ${brDate}! Total: ${formatBRL(totalCompra)}${extraMsg}`, true);
       switchTab('despensa');
     }
 
@@ -2000,7 +2181,7 @@
       return created;
     }
 
-    function importReceiptItems(items, origemLabel) {
+    function importReceiptItems(items, origemLabel, purchaseDateIso) {
       if (!Array.isArray(items) || items.length === 0) return false;
       captureUndoSnapshot('Lançamento da nota desfeito!');
       const boughtItems = [];
@@ -2041,7 +2222,7 @@
 
       function processNextPending() {
         if (pendingQueue.length === 0) {
-          finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
+          finalizeReceiptImport(boughtItems, totalCompra, origemLabel, purchaseDateIso);
           return;
         }
         processedPending += 1;
@@ -2079,11 +2260,11 @@
               });
             });
             pendingQueue.length = 0;
-            finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
+            finalizeReceiptImport(boughtItems, totalCompra, origemLabel, purchaseDateIso);
           } : null,
           onCancel: () => {
             if (boughtItems.length > 0) {
-              finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
+              finalizeReceiptImport(boughtItems, totalCompra, origemLabel, purchaseDateIso);
             }
           }
         });
@@ -2091,7 +2272,7 @@
 
       if (pendingQueue.length === 0) {
         if (boughtItems.length === 0) return false;
-        finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
+        finalizeReceiptImport(boughtItems, totalCompra, origemLabel, purchaseDateIso);
       } else {
         processNextPending();
       }
@@ -2187,6 +2368,17 @@
       document.getElementById('input-qr-photo').click();
     });
 
+    document.getElementById('btn-ocr-photo').addEventListener('click', () => {
+      document.getElementById('input-ocr-photo').click();
+    });
+
+    document.getElementById('input-ocr-photo').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      await runReceiptOcr(file);
+    });
+
     document.getElementById('input-qr-photo').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       e.target.value = '';
@@ -2195,14 +2387,16 @@
         showToast('Leitor de QR Code ainda carregando. Tente em instantes.');
         return;
       }
-      showToast('Lendo QR Code da foto...');
+      showToast('Otimizando e lendo QR Code da foto...');
       try {
+        const resizedBlob = await resizeImageToBlob(file, 1200, false);
+        const resizedFile = new File([resizedBlob], 'qr.jpg', { type: 'image/jpeg' });
         const fileScanner = new Html5Qrcode('qr-reader-file', { experimentalFeatures: { useBarCodeDetectorIfSupported: true }, verbose: false });
-        const decodedText = await fileScanner.scanFile(file, false);
+        const decodedText = await fileScanner.scanFile(resizedFile, false);
         try { fileScanner.clear(); } catch (_) {}
         handleScannedQr(decodedText);
       } catch (err) {
-        showToast('Não consegui ler o QR Code dessa foto. Chegue mais perto, com boa luz e foco.');
+        showToast('Não consegui ler o QR Code dessa foto. Tente "Foto da Nota (OCR)" para ler direto os itens.');
       }
     });
 
@@ -2210,13 +2404,24 @@
       document.getElementById('input-nfce-file').click();
     });
 
-    document.getElementById('input-nfce-file').addEventListener('change', (e) => {
+    document.getElementById('input-nfce-file').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       e.target.value = '';
       if (!file) return;
+      // Protege contra travamento se o usuário selecionar uma foto (.jpg/.png) em Arquivo
+      if (file.type && file.type.startsWith('image/')) {
+        await runReceiptOcr(file);
+        return;
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        showToast('Arquivo muito grande. Envie apenas XML, HTML ou TXT da nota.');
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         const content = String(reader.result || '');
+        const detectedDate = extractReceiptDate(content);
+        if (detectedDate) setPurchaseDateInput(detectedDate);
         const lowerName = (file.name || '').toLowerCase();
         let parsed = [];
         let origem = `Arquivo: ${file.name}`;
@@ -2233,7 +2438,7 @@
           showToast('Não encontrei itens nesse arquivo. Envie o XML da NFC-e, HTML salvo da SEFAZ ou TXT.');
           return;
         }
-        importReceiptItems(parsed, origem);
+        importReceiptItems(parsed, origem, detectedDate || getSelectedPurchaseDate());
       };
       reader.readAsText(file, 'utf-8');
     });
@@ -2278,12 +2483,14 @@
         showToast('Cole o texto da página da SEFAZ ou os itens antes de importar');
         return;
       }
+      const detectedDate = extractReceiptDate(raw);
+      if (detectedDate) setPurchaseDateInput(detectedDate);
       const parsed = parseSmartReceiptText(raw);
       if (parsed.length === 0) {
         showToast('Não reconheci itens nesse texto. Tente copiar a lista de produtos da nota ou usar Produto ; Qtd ; Preço.');
         return;
       }
-      importReceiptItems(parsed, 'Importação de Nota/Cupom');
+      importReceiptItems(parsed, 'Importação de Nota/Cupom', detectedDate || getSelectedPurchaseDate());
     });
 
     function finishManualAdd(targetItem, newItem) {
@@ -2820,6 +3027,7 @@
 
     // Init
     loadState();
+    setPurchaseDateInput(new Date().toISOString().slice(0, 10));
     renderPantry();
     lucide.createIcons();
 
