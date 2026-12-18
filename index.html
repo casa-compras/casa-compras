@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.18</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.19</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -179,18 +179,32 @@
           </p>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-          <button id="btn-start-qr" type="button" class="flex-1 min-w-[170px] py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2">
-            <i data-lucide="camera" class="w-4 h-4"></i>
-            <span>Abrir Câmera (QR Code)</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btn-qr-photo" type="button" class="py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+            <i data-lucide="image-plus" class="w-4 h-4"></i>
+            <span>Foto do QR Code (Rápido)</span>
           </button>
-          <button id="btn-stop-qr" type="button" class="hidden py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-1.5">
+          <button id="btn-import-file" type="button" class="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+            <i data-lucide="file-up" class="w-4 h-4"></i>
+            <span>Arquivo da Nota (XML/HTML)</span>
+          </button>
+        </div>
+        <input id="input-qr-photo" type="file" accept="image/*" capture="environment" class="hidden" />
+        <input id="input-nfce-file" type="file" accept=".xml,.html,.htm,.txt,.csv,text/xml,application/xml,text/html,text/plain" class="hidden" />
+        <div id="qr-reader-file" class="hidden"></div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-start-qr" type="button" class="flex-1 min-w-[170px] py-2 px-3.5 bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>Câmera ao Vivo (QR Code)</span>
+          </button>
+          <button id="btn-stop-qr" type="button" class="hidden py-2 px-3.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
             <i data-lucide="x" class="w-4 h-4"></i>
             <span>Fechar Câmera</span>
           </button>
-          <button id="btn-demo-nota" type="button" class="py-2.5 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center gap-1.5">
+          <button id="btn-demo-nota" type="button" class="py-2 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center gap-1.5">
             <i data-lucide="receipt" class="w-4 h-4"></i>
-            <span>Testar Cupom Exemplo</span>
+            <span>Cupom Exemplo</span>
           </button>
         </div>
 
@@ -467,7 +481,7 @@
           </div>
           <div>
             <h3 class="text-sm font-bold text-slate-900">Produto parecido já cadastrado</h3>
-            <p class="text-[11px] text-slate-500">Confira o item abaixo antes de salvar</p>
+            <p id="dup-queue-label" class="text-[11px] text-slate-500">Confira o item abaixo antes de salvar</p>
           </div>
         </div>
         <button id="btn-dup-cancel-x" type="button" class="text-slate-400 hover:text-slate-700 p-1">
@@ -499,6 +513,9 @@
           Cadastrar Separado
         </button>
       </div>
+      <button id="btn-dup-separate-all" type="button" class="hidden w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-xl transition">
+        Cadastrar todos os restantes separados (mais rápido)
+      </button>
     </div>
   </div>
 
@@ -1858,12 +1875,64 @@
 
     let dupModalState = null;
 
-    function openDuplicateModal({ newItem, candidates, showAliasOption, onResolve, onCancel }) {
-      dupModalState = { newItem, candidates, selectedId: candidates[0]?.id || null, onResolve, onCancel };
+    function parseNfceXml(xmlText) {
+      try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xmlText, 'application/xml');
+        if (doc.querySelector('parsererror')) return [];
+        const dets = Array.from(doc.getElementsByTagName('det'));
+        const items = [];
+        dets.forEach(det => {
+          const prod = det.getElementsByTagName('prod')[0];
+          if (!prod) return;
+          const xProd = (prod.getElementsByTagName('xProd')[0]?.textContent || '').trim();
+          const qComRaw = parsePtBrNumber(prod.getElementsByTagName('qCom')[0]?.textContent || '1');
+          const vUnRaw = parsePtBrNumber(prod.getElementsByTagName('vUnCom')[0]?.textContent || '0');
+          const vProdRaw = parsePtBrNumber(prod.getElementsByTagName('vProd')[0]?.textContent || '0');
+          if (!xProd) return;
+          const qtd = Math.max(1, Math.round(qComRaw || 1));
+          let preco = vUnRaw;
+          if (qComRaw > 0 && qComRaw < 1 && vProdRaw > 0) {
+            preco = vProdRaw;
+          } else if (vProdRaw > 0 && Math.abs(qtd * vUnRaw - vProdRaw) > 0.05) {
+            preco = Number((vProdRaw / qtd).toFixed(2));
+          }
+          items.push({ nome: cleanProductName(xProd), qtd, preco });
+        });
+        return items;
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function parseNfceHtml(htmlText) {
+      try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlText, 'text/html');
+        doc.querySelectorAll('script, style, noscript').forEach(el => el.remove());
+        const rows = Array.from(doc.querySelectorAll('tr'));
+        const rowLines = rows
+          .map(tr => Array.from(tr.querySelectorAll('td, th')).map(c => (c.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\t'))
+          .filter(Boolean);
+        if (rowLines.length > 0) {
+          const fromRows = parseSmartReceiptText(rowLines.join('\n'));
+          if (fromRows.length > 0) return fromRows;
+        }
+        return parseSmartReceiptText(doc.body?.innerText || doc.body?.textContent || '');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function openDuplicateModal({ newItem, candidates, showAliasOption, queueText, onResolve, onSeparateAll, onCancel }) {
+      dupModalState = { newItem, candidates, selectedId: candidates[0]?.id || null, onResolve, onSeparateAll, onCancel };
       document.getElementById('dup-new-name').textContent = newItem.nome;
       document.getElementById('dup-new-meta').textContent = `Qtd: ${newItem.qtd} • Preço: ${formatBRL(newItem.preco || 0)} • Categoria: ${newItem.ambiente}`;
+      document.getElementById('dup-queue-label').textContent = queueText || 'Confira o item abaixo antes de salvar';
       document.getElementById('dup-alias-wrap').classList.toggle('hidden', !showAliasOption);
       document.getElementById('dup-save-alias').checked = Boolean(showAliasOption);
+      const sepAllBtn = document.getElementById('btn-dup-separate-all');
+      if (sepAllBtn) sepAllBtn.classList.toggle('hidden', !onSeparateAll);
 
       const listEl = document.getElementById('dup-existing-list');
       listEl.innerHTML = candidates.map((c, idx) => `
@@ -1967,16 +2036,22 @@
         boughtItems.push({ nome: created.nome, ambiente: created.ambiente, qtd, preco_pago: preco, subtotal });
       });
 
+      const totalPending = pendingQueue.length;
+      let processedPending = 0;
+
       function processNextPending() {
         if (pendingQueue.length === 0) {
           finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
           return;
         }
+        processedPending += 1;
         const current = pendingQueue.shift();
+        const remainingAfter = pendingQueue.length;
         openDuplicateModal({
           newItem: current.newItem,
           candidates: current.similars,
           showAliasOption: true,
+          queueText: totalPending > 1 ? `Conferindo ${processedPending} de ${totalPending} produto(s) parecido(s)` : 'Confira o item abaixo antes de salvar',
           onResolve: (selectedItem, saveAlias) => {
             const finalItem = applyItemToState(selectedItem, current.newItem, saveAlias);
             const subtotal = current.newItem.qtd * current.newItem.preco;
@@ -1990,8 +2065,23 @@
             });
             processNextPending();
           },
+          onSeparateAll: remainingAfter > 0 ? () => {
+            [current, ...pendingQueue].forEach(entry => {
+              const created = applyItemToState(null, entry.newItem, false);
+              const subtotal = entry.newItem.qtd * entry.newItem.preco;
+              totalCompra += subtotal;
+              boughtItems.push({
+                nome: created.nome,
+                ambiente: created.ambiente,
+                qtd: entry.newItem.qtd,
+                preco_pago: entry.newItem.preco,
+                subtotal
+              });
+            });
+            pendingQueue.length = 0;
+            finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
+          } : null,
           onCancel: () => {
-            // Se cancelar no meio da fila, finaliza o que já foi confirmado ou desfaz tudo se nada foi lançado
             if (boughtItems.length > 0) {
               finalizeReceiptImport(boughtItems, totalCompra, origemLabel);
             }
@@ -2093,6 +2183,61 @@
 
     document.getElementById('btn-stop-qr').addEventListener('click', stopQrScanner);
 
+    document.getElementById('btn-qr-photo').addEventListener('click', () => {
+      document.getElementById('input-qr-photo').click();
+    });
+
+    document.getElementById('input-qr-photo').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Leitor de QR Code ainda carregando. Tente em instantes.');
+        return;
+      }
+      showToast('Lendo QR Code da foto...');
+      try {
+        const fileScanner = new Html5Qrcode('qr-reader-file', { experimentalFeatures: { useBarCodeDetectorIfSupported: true }, verbose: false });
+        const decodedText = await fileScanner.scanFile(file, false);
+        try { fileScanner.clear(); } catch (_) {}
+        handleScannedQr(decodedText);
+      } catch (err) {
+        showToast('Não consegui ler o QR Code dessa foto. Chegue mais perto, com boa luz e foco.');
+      }
+    });
+
+    document.getElementById('btn-import-file').addEventListener('click', () => {
+      document.getElementById('input-nfce-file').click();
+    });
+
+    document.getElementById('input-nfce-file').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = String(reader.result || '');
+        const lowerName = (file.name || '').toLowerCase();
+        let parsed = [];
+        let origem = `Arquivo: ${file.name}`;
+        if (lowerName.endsWith('.xml') || content.trim().startsWith('<?xml') || content.includes('<det ')) {
+          parsed = parseNfceXml(content);
+          origem = `XML NFC-e (${file.name})`;
+        } else if (lowerName.endsWith('.html') || lowerName.endsWith('.htm') || /<html|<table/i.test(content)) {
+          parsed = parseNfceHtml(content);
+          origem = `Página SEFAZ (${file.name})`;
+        } else {
+          parsed = parseSmartReceiptText(content);
+        }
+        if (parsed.length === 0) {
+          showToast('Não encontrei itens nesse arquivo. Envie o XML da NFC-e, HTML salvo da SEFAZ ou TXT.');
+          return;
+        }
+        importReceiptItems(parsed, origem);
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
     document.getElementById('btn-demo-nota').addEventListener('click', () => {
       document.getElementById('input-cupom-texto').value =
         'Arroz Tipo 1 (5kg) ; 2 ; 27.90\nLeite Integral (1L) ; 4 ; 5.49\nPilha Alcalina AA (4 un.) ; 1 ; 18.00';
@@ -2174,6 +2319,13 @@
       const cb = dupModalState.onResolve;
       closeDuplicateModal();
       if (cb) cb(null, false);
+    });
+
+    document.getElementById('btn-dup-separate-all').addEventListener('click', () => {
+      if (!dupModalState) return;
+      const cb = dupModalState.onSeparateAll;
+      closeDuplicateModal();
+      if (cb) cb();
     });
 
     document.getElementById('btn-dup-cancel-x').addEventListener('click', () => {
