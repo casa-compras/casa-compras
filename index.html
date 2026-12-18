@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.22</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.23</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -255,7 +255,7 @@
           </a>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 space-y-2">
+        <div id="cupom-texto-box" class="pt-3 border-t border-slate-100 space-y-2 rounded-xl p-2 -mx-2 transition-all duration-300">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <label for="input-cupom-texto" class="block text-xs font-semibold text-slate-700">Colar texto da página da SEFAZ ou lista (Produto ; Qtd ; Preço)</label>
             <button id="btn-colar-cupom" type="button" class="px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-semibold rounded-lg transition">
@@ -533,9 +533,14 @@
           Cadastrar Separado
         </button>
       </div>
-      <button id="btn-dup-separate-all" type="button" class="hidden w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-xl transition">
-        Cadastrar todos os restantes separados (mais rápido)
-      </button>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button id="btn-dup-skip" type="button" class="flex-1 py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-semibold rounded-xl transition">
+          Pular (Não inserir)
+        </button>
+        <button id="btn-dup-separate-all" type="button" class="hidden flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-xl transition">
+          Cadastrar restantes separados
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1691,7 +1696,7 @@
       if (/(detergente|sabao|amaciante|agua sanitaria|desinfetante|esponja|alvejante|limpa |multiuso|cera |lustra|saco de lixo|pano |vassoura|rodo|alcool|bombril)/.test(n)) {
         return 'Limpeza';
       }
-      if (/(arroz|feijao|leite|cafe|acucar|oleo|azeite|macarrao|farinha|sal |carne|frango|bife|peixe|ovo|queijo|presunto|pao|bolo|rosquinha|bala|bombom|chocolate|doce|sorvete|torrada|salgadinho|pipoca|requeij|creme de leite|condensado|manteiga|margarina|iogurte|biscoito|bolacha|wafer|molho|extrato|tomate|cebola|alho|batata|banana|maca|refrigerante|suco|cha|agua mineral|tempero|achocolatado|aveia|fuba|vinagre|maionese|ketchup|mostarda)/.test(n)) {
+      if (/(arroz|feijao|leite|cafe|acucar|oleo|azeite|macarrao|farinha|sal |carne|frango|bife|peixe|ovo|queijo|presunto|pao|bolo|rosquinha|bala|bombom|chocolate|doce|sorvete|torrada|salgadinho|pipoca|requeij|creme de leite|condensado|manteiga|margarina|iogurte|biscoito|bolacha|wafer|molho|extrato|tomate|cebola|alho|batata|banana|maca|refrigerante|suco|cha|agua mineral|tempero|achocolatado|aveia|fuba|vinagre|maionese|ketchup|mostarda|file |peito|pif paf|linguica|salsicha|bacon|calabresa|filtro de papel|coador)/.test(n)) {
         return 'Cozinha';
       }
       return 'Outros';
@@ -1738,7 +1743,7 @@
       if (/^(cnpj|cpf|ie|im|chave de acesso|consulte pela chave|documento auxiliar|nota fiscal|danfe|consumidor|protocolo|valor total|valor a pagar|forma de pagamento|tributos|informacoes|qtde\.?\s*total|qtd\.?\s*total|cartao|dinheiro|pix|troco|desconto|acrescimo|http|www\.|tel|fone|cep|rua|av\.)/.test(l)) {
         return true;
       }
-      if (/(valor total|subtotal|sub total|valor a pagar|forma de pagamento|qtde\.?\s*total|qtd\.?\s*total|total de itens|chave de acesso|val\.?\s*aprox|tributos)/.test(l)) {
+      if (/(valor total|subtotal|sub total|valor a pagar|forma de pagamento|qtde\.?\s*total|qtd\.?\s*total|total de itens|chave de acesso|val\.?\s*aprox|tributos|incidentes|lei federal|12\.741|12741|ibpt|imposto|icms|fonte:|nfc-e|sefaz|consulte)/.test(l)) {
         return true;
       }
       if (/^\d{4}\s+\d{4}\s+\d{4}/.test(l)) return true;
@@ -2087,12 +2092,21 @@
         const detectedDate = extractReceiptDate(text);
         if (detectedDate) setPurchaseDateInput(detectedDate);
 
-        document.getElementById('input-cupom-texto').value = text;
+        const textareaEl = document.getElementById('input-cupom-texto');
+        const boxHighlight = document.getElementById('cupom-texto-box');
+        textareaEl.value = text;
+        if (boxHighlight) {
+          boxHighlight.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          boxHighlight.classList.add('bg-teal-50', 'ring-2', 'ring-teal-500');
+          setTimeout(() => {
+            boxHighlight.classList.remove('bg-teal-50', 'ring-2', 'ring-teal-500');
+          }, 4000);
+        }
         const parsed = parseSmartReceiptText(text);
         if (parsed.length > 0) {
-          showToast(`${parsed.length} item(ns) lidos da foto! Confira ou toque em Reconhecer e Importar.`);
+          showToast(`${parsed.length} item(ns) lidos! Confira o quadro destacado e toque em Reconhecer e Importar.`);
         } else {
-          showToast('Texto extraído da foto abaixo. Revise as linhas e clique em Reconhecer e Importar.');
+          showToast('Texto extraído no quadro destacado. Revise e toque em Reconhecer e Importar.');
         }
       } catch (err) {
         box.classList.add('hidden');
@@ -2149,8 +2163,8 @@
       }
     }
 
-    function openDuplicateModal({ newItem, candidates, showAliasOption, queueText, onResolve, onSeparateAll, onCancel }) {
-      dupModalState = { newItem, candidates, selectedId: candidates[0]?.id || null, onResolve, onSeparateAll, onCancel };
+    function openDuplicateModal({ newItem, candidates, showAliasOption, queueText, onResolve, onSkip, onSeparateAll, onCancel }) {
+      dupModalState = { newItem, candidates, selectedId: candidates[0]?.id || null, onResolve, onSkip, onSeparateAll, onCancel };
       document.getElementById('dup-new-name').textContent = newItem.nome;
       document.getElementById('dup-new-meta').textContent = `Qtd: ${newItem.qtd} • Preço: ${formatBRL(newItem.preco || 0)} • Categoria: ${newItem.ambiente}`;
       document.getElementById('dup-queue-label').textContent = queueText || 'Confira o item abaixo antes de salvar';
@@ -2308,6 +2322,9 @@
               preco_pago: current.newItem.preco,
               subtotal
             });
+            processNextPending();
+          },
+          onSkip: () => {
             processNextPending();
           },
           onSeparateAll: remainingAfter > 0 ? () => {
@@ -2590,6 +2607,13 @@
       const cb = dupModalState.onResolve;
       closeDuplicateModal();
       if (cb) cb(null, false);
+    });
+
+    document.getElementById('btn-dup-skip').addEventListener('click', () => {
+      if (!dupModalState) return;
+      const cb = dupModalState.onSkip || dupModalState.onCancel;
+      closeDuplicateModal();
+      if (cb) cb();
     });
 
     document.getElementById('btn-dup-separate-all').addEventListener('click', () => {
