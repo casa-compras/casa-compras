@@ -48,7 +48,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Casa &amp; Compras</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.23</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v1.24</span>
           </div>
           <p id="header-family-summary" class="text-[11px] text-slate-500 truncate">Família: 2 adultos</p>
         </div>
@@ -1535,23 +1535,43 @@
       }
 
       listEl.innerHTML = filteredHistory.map(h => {
-        const resumoItens = (h.itens || []).map(i => `${i.qtd}x ${escapeHtml(i.nome)}`).join(', ');
+        const itemsArr = h.itens || [];
+        const totalUnits = itemsArr.reduce((s, i) => s + (i.qtd || 1), 0);
+        const brDate = /^\d{4}-\d{2}-\d{2}$/.test(h.data || '')
+          ? `${h.data.slice(8, 10)}/${h.data.slice(5, 7)}/${h.data.slice(0, 4)}`
+          : (h.data || '');
+        const rowsHtml = itemsArr.map(i => `
+          <li class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-b-0 text-[11px]">
+            <span class="text-slate-700 truncate">${i.qtd}x ${escapeHtml(i.nome)}</span>
+            <span class="text-slate-900 font-semibold shrink-0">${formatBRL(i.subtotal || ((i.qtd || 1) * (i.preco_pago || 0)))}</span>
+          </li>
+        `).join('');
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1.5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-900">${escapeHtml(h.origem || 'Compra')}</span>
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-bold text-teal-700">${formatBRL(h.total)}</span>
-                <button data-del-history="${escapeHtml(h.id)}" type="button" title="Excluir lançamento" class="p-1 text-slate-400 hover:text-red-600 rounded-lg transition">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(h.origem || 'Compra')}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(brDate)} • ${itemsArr.length} produto(s) (${totalUnits} un.)</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-sm sm:text-base font-bold text-teal-700">${formatBRL(h.total)}</span>
+                <button data-del-history="${escapeHtml(h.id)}" type="button" title="Excluir lançamento" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
               </div>
             </div>
-            <p class="text-[11px] text-slate-400">${escapeHtml(h.data)}</p>
-            <p class="text-xs text-slate-600 leading-relaxed">${resumoItens}</p>
+            ${itemsArr.length > 0 ? `
+              <details class="group pt-1 border-t border-slate-100">
+                <summary class="text-[11px] font-semibold text-teal-700 cursor-pointer select-none list-none flex items-center gap-1 hover:underline">
+                  <span>Ver itens da nota</span>
+                </summary>
+                <ul class="mt-2 space-y-0.5">${rowsHtml}</ul>
+              </details>
+            ` : ''}
           </div>
         `;
       }).join('');
+      if (window.lucide) lucide.createIcons();
     }
 
     function renderFamily() {
@@ -2297,10 +2317,14 @@
 
       const totalPending = pendingQueue.length;
       let processedPending = 0;
+      let skippedCount = 0;
 
       function processNextPending() {
         if (pendingQueue.length === 0) {
           finalizeReceiptImport(boughtItems, totalCompra, origemLabel, purchaseDateIso);
+          if (skippedCount > 0) {
+            setTimeout(() => showToast(`${skippedCount} item(ns) pulado(s) e não inserido(s).`), 250);
+          }
           return;
         }
         processedPending += 1;
@@ -2325,6 +2349,10 @@
             processNextPending();
           },
           onSkip: () => {
+            skippedCount += 1;
+            if (remainingAfter > 0) {
+              showToast(`Item pulado! Restam ${remainingAfter} parecido(s) para conferir.`);
+            }
             processNextPending();
           },
           onSeparateAll: remainingAfter > 0 ? () => {
